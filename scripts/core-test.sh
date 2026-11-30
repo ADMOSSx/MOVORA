@@ -36,4 +36,4 @@ if [ -n "$MAIN_SRC" ]; then
 fi
 if [ -z "$TEST_SRC" ]; then echo "no tests found" >&2; exit 2; fi
 "$KC" -nowarn -jvm-target 17 -cp "$CP" -d "$OUT/test" $TEST_SRC
-"$JAVA_HOME/bin/java" -cp "$CP:$OUT/test" movora.shim.RunnerKt "$OUT/test" "${1:-}"
+"$JAVA_HOME/bin/java" -cp "$CP:$OUT/test:$ROOT/core/src/test/resources" movora.shim.RunnerKt "$OUT/test" "${1:-}"
