@@ -1,0 +1,61 @@
+name: Android CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Android SDK platform and build-tools
+        shell: bash
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          yes | sdkmanager --licenses > /dev/null || true
+          PLATFORM=$(sdkmanager --list 2>/dev/null | grep -oE 'platforms;android-37[.0-9]*' | sort -V | tail -1)
+          if [ -z "$PLATFORM" ]; then
+            echo "::error::No android-37 platform found by sdkmanager --list. Use the documented fallback: Compose BOM 2026.04.01 with compileSdk 36 (see README)."
+            exit 1
+          fi
+          echo "Installing $PLATFORM"
+          sdkmanager "$PLATFORM" "build-tools;36.0.0"
+
+      - name: Core unit tests
+        run: ./gradlew :core:test
+
+      - name: Process merged manifest
+        run: ./gradlew :app:processDebugManifest
+
+      - name: Merged manifest permission check
+        shell: bash
+        run: |
+          M=$(find app/build -path '*merged_manifests*' -name AndroidManifest.xml | head -1)
+          echo "Checking $M"
+          python3 scripts/check_manifest.py "$M"
+
+      - name: Lint
+        run: ./gradlew lintDebug
+
+      - name: Build debug APK
+        run: ./gradlew assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: movora-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error

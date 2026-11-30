@@ -1,0 +1,47 @@
+# Versions marked [verified] were checked against official pages on 2026-11-29.
+# Versions marked [unverified] come from memory; the first CI build is their check.
+[versions]
+agp = "9.5.1"            # [verified] AGP 9.5.x stable (Oct 2026)
+kotlin = "2.4.10"        # [verified] satisfies Compose 1.13 (Kotlin 2.2+)
+ksp = "2.3.10"           # [verified] release exists; supports Kotlin 2.4.0 and AGP 9 built-in Kotlin
+composeBom = "2026.11.01" # [verified] Compose 1.13.0, Material 3 1.5.0
+media3 = "1.10.0"        # [verified] Media3 1.10 line
+room = "2.8.5"           # [verified] latest stable room (2.x)
+datastore = "1.2.1"      # [verified] latest stable seen
+camerax = "1.7.0"        # [verified]
+lifecycle = "2.11.1"     # [verified]
+navigation = "2.10.2"    # [verified]
+activity = "1.13.0"      # [verified] (March 2026; a newer patch may exist)
+bouncycastle = "1.86"    # [verified] bc-java 1.86 (Sep 2026)
+coroutines = "1.10.2"    # [unverified]
+junit = "5.13.4"         # [unverified]
+zxing = "3.5.3"          # [unverified]
+
+[libraries]
+androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
+androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
+androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
+androidx-media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }
+androidx-media3-ui = { module = "androidx.media3:media3-ui", version.ref = "media3" }
+androidx-camera-core = { module = "androidx.camera:camera-core", version.ref = "camerax" }
+androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
+androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
+androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
+androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
+androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigation" }
+kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+bouncycastle-prov = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
+bouncycastle-pkix = { module = "org.bouncycastle:bcpkix-jdk18on", version.ref = "bouncycastle" }
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
