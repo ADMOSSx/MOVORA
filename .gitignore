@@ -1,0 +1,6 @@
+.superpowers/
+build/
+.gradle/
+*.class
+/out/
+local.properties
