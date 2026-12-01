@@ -34,6 +34,11 @@ class FrameCodecTest {
         frames.forEach { assertEquals(it, roundTrip(it), "round trip of $it") }
     }
 
+    @Test fun helloCarriesTheChunkSizeTheSenderChose() {
+        assertEquals(Frame.Hello(1, 4 * 1024 * 1024), roundTrip(Frame.Hello(1, 4 * 1024 * 1024)))
+        assertEquals(0, (roundTrip(Frame.Hello(1)) as Frame.Hello).chunkSize)
+    }
+
     @Test fun fourMiBChunkRoundTrips() {
         val data = Random(1).nextBytes(4 * 1024 * 1024)
         assertEquals(Frame.Chunk("file-1", 12, data), roundTrip(Frame.Chunk("file-1", 12, data)))

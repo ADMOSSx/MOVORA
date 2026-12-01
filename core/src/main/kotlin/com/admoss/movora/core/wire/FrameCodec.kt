@@ -68,7 +68,7 @@ object FrameCodec {
     }
 
     private fun encode(f: Frame): Encoded = when (f) {
-        is Frame.Hello -> Encoded(TYPE_HELLO, head { writeInt(f.version) })
+        is Frame.Hello -> Encoded(TYPE_HELLO, head { writeInt(f.version); writeInt(f.chunkSize) })
         is Frame.AuthToken -> Encoded(TYPE_AUTH_TOKEN, head { bytes(f.token) })
         is Frame.StreamJoin -> Encoded(TYPE_STREAM_JOIN, head { bytes(f.streamToken) })
         is Frame.Manifest -> Encoded(TYPE_MANIFEST, head { str(f.json) })
@@ -94,7 +94,7 @@ object FrameCodec {
 
     private fun decode(type: Int, b: ByteBuffer): Frame {
         val frame: Frame = when (type) {
-            TYPE_HELLO -> Frame.Hello(b.int)
+            TYPE_HELLO -> Frame.Hello(b.int, b.int)
             TYPE_AUTH_TOKEN -> Frame.AuthToken(b.bytes())
             TYPE_STREAM_JOIN -> Frame.StreamJoin(b.bytes())
             TYPE_MANIFEST -> Frame.Manifest(b.str())

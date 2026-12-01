@@ -2,7 +2,8 @@ package com.admoss.movora.core.wire
 
 /** Messages exchanged inside the TLS connection. Byte-array carriers compare by content. */
 sealed interface Frame {
-    data class Hello(val version: Int) : Frame
+    /** [chunkSize] is chosen by the sender (0 when sent by the receiver). */
+    data class Hello(val version: Int, val chunkSize: Int = 0) : Frame
 
     class AuthToken(val token: ByteArray) : Frame {
         override fun equals(other: Any?) = other is AuthToken && token.contentEquals(other.token)
