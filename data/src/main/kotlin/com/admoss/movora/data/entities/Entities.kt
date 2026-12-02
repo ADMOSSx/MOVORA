@@ -52,6 +52,8 @@ data class MediaItemEntity(
     val sha256: String?,
     val addedAt: Long,
     val lastModifiedMs: Long,
+    /** True when the user placed this episode by hand; a rescan must not undo it. */
+    val manual: Boolean = false,
 )
 
 @Entity(

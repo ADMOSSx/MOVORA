@@ -32,6 +32,18 @@ interface MediaDao {
     @Query("SELECT * FROM media_items WHERE type = 'MOVIE' ORDER BY title COLLATE NOCASE")
     fun movies(): Flow<List<MediaItemEntity>>
 
+    @Query("SELECT * FROM media_items WHERE type = 'EPISODE' ORDER BY seriesId, seasonNumber, episodeNumber")
+    fun episodes(): Flow<List<MediaItemEntity>>
+
+    @Query("SELECT * FROM media_items")
+    suspend fun allItems(): List<MediaItemEntity>
+
+    @Query("UPDATE media_items SET seasonNumber = :season, episodeNumber = :episode, manual = 1 WHERE id = :id")
+    suspend fun placeEpisode(id: Long, season: Int, episode: Int)
+
+    @Query("UPDATE media_items SET durationMs = :durationMs WHERE id = :id")
+    suspend fun setDuration(id: Long, durationMs: Long)
+
     @Query("SELECT * FROM media_items WHERE seriesId = :seriesId ORDER BY seasonNumber, episodeNumber")
     fun episodesOfSeries(seriesId: Long): Flow<List<MediaItemEntity>>
 
@@ -99,6 +111,9 @@ interface SeriesDao {
 
     @Query("DELETE FROM series")
     suspend fun clear()
+
+    @Query("SELECT * FROM series")
+    suspend fun allOnce(): List<SeriesEntity>
 }
 
 @Dao
