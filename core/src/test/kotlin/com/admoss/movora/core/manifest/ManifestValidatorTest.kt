@@ -43,6 +43,12 @@ class ManifestValidatorTest {
         assertTrue("path" in reasonOf(pathManifest("")))
     }
 
+    @Test fun rejectsHiddenSegmentsSoTheInternalFolderCannotBeSpoofed() {
+        assertTrue("path" in reasonOf(pathManifest("Show/.movora/series.json")))
+        assertTrue("path" in reasonOf(pathManifest(".hidden/x.mkv")))
+        assertTrue("path" in reasonOf(pathManifest("Show/.mkv")))
+    }
+
     @Test fun rejectsPathLongerThan255() {
         assertTrue("path" in reasonOf(pathManifest("a/" + "x".repeat(260) + ".mkv")))
     }

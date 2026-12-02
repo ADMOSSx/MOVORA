@@ -73,6 +73,7 @@ object ManifestValidator {
         for (segment in path.split('/')) {
             if (segment.isEmpty()) return "empty segment in '$path'"
             if (segment == "." || segment == "..") return "dot segment in '$path'"
+            if (segment.startsWith(".")) return "hidden segment in '$path'" // keeps the sender out of our internal .movora folder
             if (segment.any { NameSanitizer.isIllegal(it) }) return "illegal character in '$path'"
         }
         return null
