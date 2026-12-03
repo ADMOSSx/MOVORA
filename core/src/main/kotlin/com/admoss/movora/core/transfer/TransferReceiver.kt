@@ -44,6 +44,8 @@ class TransferReceiver(
     private val heartbeatMs: Long = 3000,
     private val watchdogMs: Long = 15000,
     private val flushEveryChunks: Int = 8,
+    /** Called as soon as the manifest is decoded, before journals are read, so the caller can bind storage to its session id. */
+    private val onManifestDecoded: (TransferManifest) -> Unit = {},
     /** Creates the TCP connection. On Android this uses the joined hotspot network's socket factory. */
     private val connect: (host: String, port: Int) -> Socket = { host, port ->
         Socket().also { it.connect(InetSocketAddress(host, port), CONNECT_TIMEOUT_MS) }
@@ -140,6 +142,7 @@ class TransferReceiver(
             reject(ctl, "E_MANIFEST", "The manifest could not be read: ${e.message}")
             return
         }
+        onManifestDecoded(manifest)
 
         // What an earlier, interrupted session already holds (matching size, hash and chunk size only).
         val resumable = HashMap<String, FileJournal>()
