@@ -32,6 +32,18 @@ class SettingsStore(private val context: Context) {
 
     val chunkSizeBytes: Flow<Long> = data.map { TransferSettings.clampChunkSize(it[CHUNK] ?: TransferSettings.DEFAULT_CHUNK_BYTES) }
 
+    /** Language remembered from the last track the user picked (for example "en"), or null. */
+    val preferredAudioLanguage: Flow<String?> = data.map { it[AUDIO_LANGUAGE] }
+    val preferredSubtitleLanguage: Flow<String?> = data.map { it[SUBTITLE_LANGUAGE] }
+
+    suspend fun setPreferredAudioLanguage(language: String?) = context.settingsDataStore.edit {
+        if (language.isNullOrBlank()) it.remove(AUDIO_LANGUAGE) else it[AUDIO_LANGUAGE] = language
+    }
+
+    suspend fun setPreferredSubtitleLanguage(language: String?) = context.settingsDataStore.edit {
+        if (language.isNullOrBlank()) it.remove(SUBTITLE_LANGUAGE) else it[SUBTITLE_LANGUAGE] = language
+    }
+
     suspend fun setTheme(mode: ThemeMode) = context.settingsDataStore.edit { it[THEME] = mode.name }
 
     suspend fun setStorageFolder(uri: String, mode: String) = context.settingsDataStore.edit {
@@ -49,5 +61,7 @@ class SettingsStore(private val context: Context) {
         val STORAGE_MODE = stringPreferencesKey("storage_mode")
         val STREAMS = intPreferencesKey("stream_count")
         val CHUNK = longPreferencesKey("chunk_size_bytes")
+        val AUDIO_LANGUAGE = stringPreferencesKey("preferred_audio_language")
+        val SUBTITLE_LANGUAGE = stringPreferencesKey("preferred_subtitle_language")
     }
 }

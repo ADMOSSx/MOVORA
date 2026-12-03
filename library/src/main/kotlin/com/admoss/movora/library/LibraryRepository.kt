@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.room.withTransaction
 import com.admoss.movora.core.parse.EpisodeEntry
+import com.admoss.movora.core.player.TrackLabels
 import com.admoss.movora.core.parse.LibraryGrouper
 import com.admoss.movora.core.parse.ScannedFile
 import com.admoss.movora.data.MovoraDatabase
@@ -156,9 +157,13 @@ class LibraryRepository(private val context: Context, private val db: MovoraData
     /** Subtitle files beside the video whose name starts with the video's name, e.g. "S01E01.en.srt" for "S01E01.mkv". */
     private fun subtitlesFor(item: MediaItemEntity, scan: ScanResult): List<SubtitleTrackEntity> {
         val base = item.relativePath.substringBeforeLast('.')
-        return scan.subtitles.filter { it.relativePath.startsWith("$base.") || it.relativePath.substringBeforeLast('.') == base }.map {
+        return scan.subtitles.filter { it.relativePath.startsWith("$base.") || it.relativePath.substringBeforeLast('.') == base }.mapNotNull {
+            val mime = TrackLabels.subtitleMime(it.relativePath.substringAfterLast('.')) ?: return@mapNotNull null
             val middle = it.relativePath.removePrefix(base).removeSuffix("." + it.relativePath.substringAfterLast('.')).trim('.')
-            SubtitleTrackEntity(mediaItemId = item.id, uri = it.docUri.toString(), language = middle.ifEmpty { null }, label = middle.ifEmpty { "Subtitles" })
+            SubtitleTrackEntity(
+                mediaItemId = item.id, uri = it.docUri.toString(), language = middle.ifEmpty { null },
+                label = middle.ifEmpty { "Subtitles" }, mimeType = mime,
+            )
         }
     }
 

@@ -67,6 +67,8 @@ data class SubtitleTrackEntity(
     val uri: String,
     val language: String?,
     val label: String?,
+    /** e.g. application/x-subrip, derived from the file extension by core's TrackLabels. */
+    val mimeType: String?,
 )
 
 @Entity(tableName = "collections")
