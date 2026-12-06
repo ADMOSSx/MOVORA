@@ -80,6 +80,19 @@ class PlaybackPoliciesTest {
         assertEquals(2.0f, PlaybackPolicies.MAX_SPEED)
     }
 
+    @Test fun clockFormatsMinutesAndHours() {
+        assertEquals("0:00", PlaybackPolicies.clock(0))
+        assertEquals("0:09", PlaybackPolicies.clock(9_999))
+        assertEquals("1:05", PlaybackPolicies.clock(65_000))
+        assertEquals("59:59", PlaybackPolicies.clock(3_599_000))
+        assertEquals("1:01:01", PlaybackPolicies.clock(3_661_000))
+        assertEquals("0:00", PlaybackPolicies.clock(-5))
+    }
+
+    @Test fun speedStepsAreTheOnesTheSpecOffers() {
+        assertEquals(listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f), PlaybackPolicies.SPEED_STEPS)
+    }
+
     @Test fun clampSpeedKeepsTheSpecRange() {
         assertEquals(0.5f, PlaybackPolicies.clampSpeed(0.1f))
         assertEquals(2.0f, PlaybackPolicies.clampSpeed(5f))

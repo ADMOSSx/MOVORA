@@ -34,7 +34,14 @@ import com.admoss.movora.ui.screens.ComingSoonScreen
 import com.admoss.movora.ui.screens.HomeScreen
 import com.admoss.movora.ui.screens.LibraryScreen
 import com.admoss.movora.ui.screens.OnboardingScreen
+import com.admoss.movora.ui.screens.PlayerScreen
+import com.admoss.movora.ui.screens.ReceiveScreen
+import com.admoss.movora.ui.screens.SendScreen
 import com.admoss.movora.ui.screens.SeriesDetailScreen
+import com.admoss.movora.ui.screens.ShareHubScreen
+import com.admoss.movora.ui.screens.ShareKind
+import com.admoss.movora.ui.screens.ShareScreen
+import com.admoss.movora.ui.screens.TransferScreen
 import com.admoss.movora.ui.screens.SettingsScreen
 import kotlinx.coroutines.flow.first
 
@@ -93,17 +100,17 @@ fun MovoraNavHost(app: MovoraApp) {
             composable(Routes.SETTINGS) { SettingsScreen(app, nav) }
             composable(Routes.SERIES, listOf(navArgument("id") { type = NavType.LongType })) { SeriesDetailScreen(app, nav, it.arguments!!.getLong("id")) }
             composable(Routes.COLLECTION, listOf(navArgument("id") { type = NavType.LongType })) { CollectionDetailScreen(app, nav, it.arguments!!.getLong("id")) }
-            // Replaced by the real screens in the next tasks.
-            composable(Routes.SHARE) { ComingSoonScreen("Share") }
-            composable(Routes.SEND) { ComingSoonScreen("Send") }
-            composable(Routes.RECEIVE) { ComingSoonScreen("Receive") }
-            composable(Routes.TRANSFER) { ComingSoonScreen("Transfer") }
+            composable(Routes.SHARE) { ShareHubScreen(app, nav) }
+            composable(Routes.SEND) { SendScreen(app, nav) }
+            composable(Routes.RECEIVE) { ReceiveScreen(app, nav) }
+            composable(Routes.TRANSFER) { TransferScreen(app, nav) }
+            composable(Routes.PLAYER, listOf(navArgument("id") { type = NavType.LongType })) { PlayerScreen(app, nav, it.arguments!!.getLong("id")) }
+            composable(Routes.SHARE_SERIES, listOf(navArgument("id") { type = NavType.LongType })) { ShareScreen(app, nav, ShareKind.SERIES, it.arguments!!.getLong("id")) }
+            composable(Routes.SHARE_MOVIE, listOf(navArgument("id") { type = NavType.LongType })) { ShareScreen(app, nav, ShareKind.MOVIE, it.arguments!!.getLong("id")) }
+            composable(Routes.SHARE_COLLECTION, listOf(navArgument("id") { type = NavType.LongType })) { ShareScreen(app, nav, ShareKind.COLLECTION, it.arguments!!.getLong("id")) }
+            // Replaced by the real screens in the next task.
             composable(Routes.DIAGNOSTICS) { ComingSoonScreen("Sharing diagnostics") }
             composable(Routes.BENCHMARK) { ComingSoonScreen("Benchmark") }
-            composable(Routes.PLAYER, listOf(navArgument("id") { type = NavType.LongType })) { ComingSoonScreen("Player") }
-            composable(Routes.SHARE_SERIES, listOf(navArgument("id") { type = NavType.LongType })) { ComingSoonScreen("Share series") }
-            composable(Routes.SHARE_MOVIE, listOf(navArgument("id") { type = NavType.LongType })) { ComingSoonScreen("Share movie") }
-            composable(Routes.SHARE_COLLECTION, listOf(navArgument("id") { type = NavType.LongType })) { ComingSoonScreen("Share collection") }
         }
     }
 }

@@ -35,5 +35,17 @@ object PlaybackPolicies {
             .firstOrNull { it.first > current.first || (it.first == current.first && it.second > current.second) }
     }
 
+    /** The playback speeds the player offers. */
+    val SPEED_STEPS: List<Float> = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
+
+    /** "1:05" or "1:01:01" for a position in milliseconds. */
+    fun clock(ms: Long): String {
+        val total = maxOf(0L, ms) / 1000
+        val h = total / 3600
+        val m = (total % 3600) / 60
+        val sec = total % 60
+        return if (h > 0) "%d:%02d:%02d".format(h, m, sec) else "%d:%02d".format(m, sec)
+    }
+
     fun clampSpeed(speed: Float): Float = speed.coerceIn(MIN_SPEED, MAX_SPEED)
 }

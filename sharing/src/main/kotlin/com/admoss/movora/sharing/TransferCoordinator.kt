@@ -71,6 +71,7 @@ class TransferCoordinator(
     val ui: StateFlow<TransferUiState> = _ui.asStateFlow()
 
     @Volatile private var request: Request? = null
+    @Volatile private var lastRequest: Request? = null
     @Volatile private var job: Job? = null
     @Volatile private var sender: TransferSender? = null
     @Volatile private var receiver: TransferReceiver? = null
@@ -112,6 +113,15 @@ class TransferCoordinator(
         receiver?.abort()
     }
 
+    /** Starts the last transfer again (the sender needs a fresh hotspot and QR code; the receiver scans again). */
+    fun retry(): Boolean {
+        val r = lastRequest ?: return false
+        return begin(r, if (r is Request.Send) Role.SENDER else Role.RECEIVER)
+    }
+
+    /** True when [retry] has something to start again. */
+    val canRetry: Boolean get() = lastRequest != null
+
     /** Forgets a finished transfer so the screens return to their idle state. */
     fun clear() {
         if (!_ui.value.active) _ui.value = TransferUiState()
@@ -148,6 +158,7 @@ class TransferCoordinator(
         synchronized(this) {
             if (_ui.value.active) return false
             request = r
+            lastRequest = r
             cancelled = false
             pauseMessage = null
             meter = SpeedMeter()
