@@ -22,4 +22,12 @@ class ReceiverHookTest {
         assertEquals("hook:sess-1", events.first())
         assertTrue("load" in events && "save" in events)
     }
+
+    @Test fun theReceiverReportsTheChunkSizeTheSenderChose() {
+        val rig = Rig(2048, "a.mkv" to bytes(2, 5000))
+        val receiver = rig.receiver(RecordingListener(), streams = 1)
+        assertEquals(0, receiver.chunkSizeBytes, "unknown before connecting")
+        rig.transfer(rig.sender(RecordingListener(), streams = 1), receiver)
+        assertEquals(2048, receiver.chunkSizeBytes)
+    }
 }

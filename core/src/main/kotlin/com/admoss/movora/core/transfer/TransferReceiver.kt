@@ -81,6 +81,10 @@ class TransferReceiver(
     @Volatile private var totalBytes = 0L
     @Volatile private var manifestIds: Set<String> = emptySet()
 
+    /** The chunk size the sender chose; 0 until the connection is established. */
+    @Volatile var chunkSizeBytes: Int = 0
+        private set
+
     /** Stops receiving (pause or cancel). Progress is flushed and recorded, so the session can be resumed. */
     fun abort() = linkLost()
 
@@ -128,6 +132,7 @@ class TransferReceiver(
             is Frame.Error -> { fatal("The sender refused the connection: ${reply.message}"); return }
             is Frame.Hello -> {
                 if (reply.version != PROTOCOL_VERSION || reply.chunkSize !in 1..MAX_CHUNK_BYTES) throw ProtocolException("unsupported protocol parameters")
+                chunkSizeBytes = reply.chunkSize
                 reply.chunkSize.toLong()
             }
             else -> throw ProtocolException("expected a hello from the sender")

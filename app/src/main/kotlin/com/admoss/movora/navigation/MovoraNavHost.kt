@@ -28,9 +28,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.admoss.movora.MovoraApp
+import com.admoss.movora.ui.screens.BenchmarkScreen
 import com.admoss.movora.ui.screens.CollectionDetailScreen
 import com.admoss.movora.ui.screens.CollectionsScreen
-import com.admoss.movora.ui.screens.ComingSoonScreen
+import com.admoss.movora.ui.screens.DiagnosticsScreen
 import com.admoss.movora.ui.screens.HomeScreen
 import com.admoss.movora.ui.screens.LibraryScreen
 import com.admoss.movora.ui.screens.OnboardingScreen
@@ -108,9 +109,8 @@ fun MovoraNavHost(app: MovoraApp) {
             composable(Routes.SHARE_SERIES, listOf(navArgument("id") { type = NavType.LongType })) { ShareScreen(app, nav, ShareKind.SERIES, it.arguments!!.getLong("id")) }
             composable(Routes.SHARE_MOVIE, listOf(navArgument("id") { type = NavType.LongType })) { ShareScreen(app, nav, ShareKind.MOVIE, it.arguments!!.getLong("id")) }
             composable(Routes.SHARE_COLLECTION, listOf(navArgument("id") { type = NavType.LongType })) { ShareScreen(app, nav, ShareKind.COLLECTION, it.arguments!!.getLong("id")) }
-            // Replaced by the real screens in the next task.
-            composable(Routes.DIAGNOSTICS) { ComingSoonScreen("Sharing diagnostics") }
-            composable(Routes.BENCHMARK) { ComingSoonScreen("Benchmark") }
+            composable(Routes.DIAGNOSTICS) { DiagnosticsScreen(app, nav) }
+            composable(Routes.BENCHMARK) { BenchmarkScreen(app, nav) }
         }
     }
 }

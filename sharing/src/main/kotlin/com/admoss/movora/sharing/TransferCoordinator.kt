@@ -3,6 +3,9 @@ package com.admoss.movora.sharing
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import com.admoss.movora.core.bench.BenchConfig
+import com.admoss.movora.core.bench.BenchPhase
+import com.admoss.movora.core.bench.BenchRun
 import com.admoss.movora.core.manifest.ManifestFile
 import com.admoss.movora.core.manifest.TransferManifest
 import com.admoss.movora.core.platform.Role
@@ -16,6 +19,7 @@ import com.admoss.movora.core.transfer.SessionState
 import com.admoss.movora.core.transfer.SpeedMeter
 import com.admoss.movora.core.transfer.TransferListener
 import com.admoss.movora.core.transfer.TransferReceiver
+import com.admoss.movora.core.transfer.TransferSettings
 import com.admoss.movora.core.transfer.TransferSender
 import com.admoss.movora.core.transfer.FileJournal
 import com.admoss.movora.core.wire.QrFormatException
@@ -79,6 +83,14 @@ class TransferCoordinator(
     @Volatile private var cancelled = false
     @Volatile private var pauseMessage: String? = null
     private var meter = SpeedMeter()
+    private val log = TransferLog(app)
+    @Volatile private var runStreams = TransferSettings.DEFAULT_STREAMS
+    @Volatile private var runChunk = TransferSettings.DEFAULT_CHUNK_BYTES
+    @Volatile private var runMode = StorageMode.DIRECT
+    @Volatile private var transferStartMs = 0L
+    @Volatile private var transferEndMs = 0L
+    @Volatile private var startDoneBytes = 0L
+    @Volatile private var sessionBytesOverride = -1L
 
     private fun nowMs() = System.nanoTime() / 1_000_000
 
@@ -162,6 +174,7 @@ class TransferCoordinator(
             cancelled = false
             pauseMessage = null
             meter = SpeedMeter()
+            transferStartMs = 0L; transferEndMs = 0L; startDoneBytes = 0L; sessionBytesOverride = -1L
             _ui.value = TransferUiState(active = true, role = role, message = if (role == Role.SENDER) "Starting the hotspot…" else "Joining the sender's network…")
         }
         return try {
@@ -206,14 +219,19 @@ class TransferCoordinator(
         )
         _ui.update { it.copy(pairingText = QrPayloadCodec.encode(payload), band = link.band, message = null) }
 
+        val senderStreams = settings.streamCount.first()
+        val senderChunk = settings.chunkSizeBytes.first()
+        runStreams = senderStreams
+        runChunk = senderChunk
+        runMode = settings.storageMode.first()?.let { runCatching { StorageMode.valueOf(it) }.getOrNull() } ?: StorageMode.DIRECT
         val opened = HashMap<String, ChannelSource>()
         val s = TransferSender(
             m,
             { id -> synchronized(opened) { opened.getOrPut(id) { ChannelSource.open(app, r.sources.getValue(id)) } } },
             { id -> hashCache.cached(r.sources.getValue(id)) },
             BaseListener(),
-            settings.streamCount.first(),
-            settings.chunkSizeBytes.first(),
+            senderStreams,
+            senderChunk,
         )
         sender = s
         try {
@@ -221,6 +239,7 @@ class TransferCoordinator(
         } finally {
             runCatching { server.close() }
             synchronized(opened) { opened.values.forEach { it.close() } }
+            sessionBytesOverride = s.bytesSent.get()
             hotspot.stop()
             sender = null
         }
@@ -237,6 +256,8 @@ class TransferCoordinator(
             return
         }
         val treeUri = Uri.parse(folder)
+        runMode = mode
+        runStreams = settings.streamCount.first()
         val j = PeerNetworkJoiner(app).also { joiner = it }
         j.onLost = { receiver?.abort() }
         val joined = j.join(p)
@@ -301,6 +322,7 @@ class TransferCoordinator(
         try {
             rcv.run(joined.host, p.port, TlsContexts.client(p.certSpkiSha256), p.token)
         } finally {
+            rcv.chunkSizeBytes.takeIf { it > 0 }?.let { runChunk = it.toLong() }
             receiver = null
             j.release()
             try {
@@ -323,6 +345,11 @@ class TransferCoordinator(
         private var lastDone = 0L
 
         override fun onState(s: SessionState) {
+            if (s == SessionState.TRANSFERRING && transferStartMs == 0L) {
+                transferStartMs = nowMs()
+                startDoneBytes = _ui.value.doneBytes
+            }
+            if ((s == SessionState.VERIFYING || s == SessionState.COMPLETE) && transferEndMs == 0L && transferStartMs != 0L) transferEndMs = nowMs()
             _ui.update { it.copy(state = s, pairingText = if (s == SessionState.WAITING) it.pairingText else null) }
             persist()
         }
@@ -377,8 +404,20 @@ class TransferCoordinator(
             }
             s.copy(active = false, state = state, bytesPerSecond = 0.0, pairingText = null, message = pauseMessage ?: s.message)
         }
+        recordRun()
         request = null
         job = null
         persist()
+    }
+
+    /** Logs the measured speed of a completed transfer (time from the first byte to the last, excluding verification). */
+    private fun recordRun() {
+        val s = _ui.value
+        if (s.state != SessionState.COMPLETE || transferStartMs == 0L) return
+        val end = if (transferEndMs > 0) transferEndMs else nowMs()
+        val bytes = if (sessionBytesOverride >= 0) sessionBytesOverride else (s.doneBytes - startDoneBytes).coerceAtLeast(0)
+        val screenOn = app.getSystemService(android.os.PowerManager::class.java).isInteractive
+        val config = BenchConfig(BenchPhase.FULL_PIPELINE, runStreams, runChunk, "default", runMode)
+        runCatching { log.append(BenchRun(config, s.role?.name ?: "", s.band, screenOn, bytes, end - transferStartMs)) }
     }
 }

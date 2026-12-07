@@ -15,6 +15,17 @@ android {
         versionCode = 1
         versionName = "0.1.0"
     }
+    lint {
+        // Permissions are declared in the app manifest (checked by scripts/check_manifest.py in CI) and requested at runtime
+        // through Permissions/PermissionPlanner, which per-module lint cannot see.
+        disable += setOf("MissingPermission", "NotificationPermission")
+    }
+    packaging {
+        resources {
+            // bcprov and bcpkix both carry these files; keeping one copy avoids a duplicate-resource build failure.
+            excludes += setOf("META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*")
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
