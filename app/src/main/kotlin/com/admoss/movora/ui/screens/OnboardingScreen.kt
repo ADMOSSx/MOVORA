@@ -105,11 +105,3 @@ private fun StatusLine(text: String) {
         Text(text, style = MaterialTheme.typography.bodyMedium)
     }
 }
-
-@Composable
-fun ComingSoonScreen(title: String) {
-    Column(Modifier.fillMaxSize().padding(28.dp), verticalArrangement = Arrangement.Center) {
-        Text(title, style = MaterialTheme.typography.headlineMedium)
-        Text("This screen is added in a later step.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
