@@ -47,6 +47,54 @@ internal class LibraryMediaImporter(
         return finalName.substringBeforeLast('.', finalName)
     }
 
+    fun addShowFiles(showTitle: String, sources: List<Uri>): ShowImportResult {
+        val title = safeName(showTitle)
+        require(sources.isNotEmpty()) { "Select at least one episode file." }
+
+        val selectedFiles = sources.map { uri ->
+            val name = safeName(displayName(uri))
+            require(extension(name) in SUPPORTED_EXTENSIONS) { "Unsupported file selected: $name" }
+            SourceFile(uri, name)
+        }
+        val videos = selectedFiles.count { extension(it.name) in VIDEO_EXTENSIONS }
+        require(videos > 0) { "Select at least one supported video episode." }
+
+        val root = destinationRoot()
+        val showFolderName = uniqueName(root, title, directory = true)
+        val showFolder = DocumentsContract.createDocument(
+            resolver,
+            root,
+            DocumentsContract.Document.MIME_TYPE_DIR,
+            showFolderName,
+        ) ?: throw IOException("MOVORA could not create the show folder.")
+
+        var allFilesVerified = false
+        try {
+            selectedFiles.forEach { file ->
+                val targetName = uniqueName(showFolder, file.name)
+                val target = DocumentsContract.createDocument(
+                    resolver,
+                    showFolder,
+                    mimeType(targetName),
+                    targetName,
+                ) ?: throw IOException("Could not add '${file.name}' to the show folder.")
+                copyAndVerify(file.uri, target)
+            }
+
+            // Delete originals only after every selected file is present and verified.
+            allFilesVerified = true
+            selectedFiles.forEach { file ->
+                if (!DocumentsContract.deleteDocument(resolver, file.uri)) {
+                    throw IOException("The show was added, but Android could not delete every original file. Check the selected files before removing anything manually.")
+                }
+            }
+            return ShowImportResult(showFolderName, videos, selectedFiles.size - videos)
+        } catch (error: Exception) {
+            if (!allFilesVerified) runCatching { DocumentsContract.deleteDocument(resolver, showFolder) }
+            throw error
+        }
+    }
+
     fun addShow(sourceTree: Uri): ShowImportResult {
         val sourceRootId = DocumentsContract.getTreeDocumentId(sourceTree)
         val destinationRootId = DocumentsContract.getTreeDocumentId(destinationTree)
@@ -273,7 +321,7 @@ internal class LibraryMediaImporter(
         else -> "application/octet-stream"
     }
 
-    private data class SourceFile(val documentId: String, val relativePath: String, val name: String)
+    private data class SourceFile(val documentId: String, val relativePath: String, val name: String)\n    private data class SelectedFile(val uri: Uri, val name: String)
 
     private companion object {
         const val MAX_DEPTH = 24
