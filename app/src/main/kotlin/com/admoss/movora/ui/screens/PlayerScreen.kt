@@ -77,6 +77,8 @@ private fun Context.findActivity(): Activity? {
 private enum class TrackDialog { NONE, AUDIO, SUBTITLES }
 
 /** Full-screen player: tap to show controls, double-tap to skip 10 s, swipe left side for brightness, right side for volume. */
+// PlayerView sizing options are marked unstable by Media3.
+@androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
 @Composable
 fun PlayerScreen(app: MovoraApp, nav: NavController, mediaId: Long) {
     val context = LocalContext.current

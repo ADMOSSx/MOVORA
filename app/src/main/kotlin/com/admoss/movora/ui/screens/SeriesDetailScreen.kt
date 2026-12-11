@@ -2,6 +2,11 @@ package com.admoss.movora.ui.screens
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,7 +33,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -88,18 +92,17 @@ fun SeriesDetailScreen(app: MovoraApp, nav: NavController, seriesId: Long) {
             Text(show.series.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f), maxLines = 1)
         }
         Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            PosterImage(show.series.title, show.series.posterUri, allEpisodes.firstOrNull()?.documentUri, Modifier.width(110.dp).height(165.dp).clip(RoundedCornerShape(14.dp)))
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            PosterImage(show.series.title, show.series.posterUri, allEpisodes.firstOrNull()?.documentUri, Modifier.width(120.dp).height(180.dp).clip(RoundedCornerShape(20.dp)))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("${show.seasons.size} season${if (show.seasons.size == 1) "" else "s"} · ${allEpisodes.size} episodes", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 show.series.overview?.let { Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 4) }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(enabled = resumeTarget != null, onClick = { resumeTarget?.let { nav.play(it) } }) {
+                    Button(modifier = Modifier.weight(1f), enabled = resumeTarget != null, onClick = { resumeTarget?.let { nav.play(it) } }) {
                         Icon(Icons.Filled.PlayArrow, contentDescription = null)
                         Text(if (progress.isEmpty()) "Play" else "Continue")
                     }
-                    OutlinedButton(onClick = { nav.navigate(Routes.shareSeries(seriesId)) }) {
-                        Icon(Icons.Filled.Share, contentDescription = null)
-                        Text("Share")
+                    FilledTonalIconButton(onClick = { nav.navigate(Routes.shareSeries(seriesId)) }) {
+                        Icon(Icons.Filled.Share, contentDescription = "Share")
                     }
                 }
             }
@@ -110,11 +113,13 @@ fun SeriesDetailScreen(app: MovoraApp, nav: NavController, seriesId: Long) {
                 FilterChip(selected = i == seasonIndex, onClick = { seasonIndex = i }, label = { Text(if (n == 0) "Specials" else "Season $n") })
             }
         }
-        LazyColumn(contentPadding = PaddingValues(vertical = 12.dp)) {
+        LazyColumn(contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp)) {
             items(season?.episodes ?: emptyList(), key = { it.id }) { e ->
                 val p = progress[e.id]
                 Column(
-                    Modifier.fillMaxWidth().combinedClickable(onClick = { nav.play(e) }, onLongClick = { moving = e }).padding(horizontal = 20.dp, vertical = 10.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(RoundedCornerShape(18.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .combinedClickable(onClick = { nav.play(e) }, onLongClick = { moving = e }).padding(horizontal = 14.dp, vertical = 12.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("${e.episodeNumber ?: "–"}", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.width(40.dp))
@@ -122,10 +127,12 @@ fun SeriesDetailScreen(app: MovoraApp, nav: NavController, seriesId: Long) {
                             Text(e.title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
                             Text(TransferMath.bytesText(e.sizeBytes), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Icon(Icons.Filled.PlayArrow, contentDescription = "Play")
+                        Box(Modifier.size(38.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Filled.PlayArrow, contentDescription = "Play", tint = MaterialTheme.colorScheme.primary)
+                        }
                     }
                     if (p != null && p.durationMs > 0) {
-                        LinearProgressIndicator(progress = { (p.positionMs.toFloat() / p.durationMs).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(3.dp))
+                        LinearProgressIndicator(progress = { (p.positionMs.toFloat() / p.durationMs).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(3.dp).clip(CircleShape))
                     }
                 }
             }

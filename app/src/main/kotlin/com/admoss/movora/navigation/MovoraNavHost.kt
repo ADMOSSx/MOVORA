@@ -1,6 +1,28 @@
 package com.admoss.movora.navigation
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -12,8 +34,6 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -74,20 +94,11 @@ fun MovoraNavHost(app: MovoraApp) {
     Scaffold(
         bottomBar = {
             if (bottomItems.any { it.route == route }) {
-                NavigationBar {
-                    bottomItems.forEach { item ->
-                        NavigationBarItem(
-                            selected = route == item.route,
-                            onClick = {
-                                nav.navigate(item.route) {
-                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = { Icon(item.icon, contentDescription = item.label) },
-                            label = { Text(item.label, style = MaterialTheme.typography.labelLarge.copy(fontSize = 11.sp, letterSpacing = 0.sp), maxLines = 1, softWrap = false) },
-                        )
+                FloatingNavBar(route) { item ->
+                    nav.navigate(item.route) {
+                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
                     }
                 }
             }
@@ -113,6 +124,36 @@ fun MovoraNavHost(app: MovoraApp) {
             composable(Routes.SHARE_COLLECTION, listOf(navArgument("id") { type = NavType.LongType })) { ShareScreen(app, nav, ShareKind.COLLECTION, it.arguments!!.getLong("id")) }
             composable(Routes.DIAGNOSTICS) { DiagnosticsScreen(app, nav) }
             composable(Routes.BENCHMARK) { BenchmarkScreen(app, nav) }
+        }
+    }
+}
+
+/** A floating pill: the selected destination expands into an amber capsule with its label, the others stay icon-only. */
+@Composable
+private fun FloatingNavBar(route: String?, onSelect: (BottomItem) -> Unit) {
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
+        Surface(
+            shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shadowElevation = 12.dp,
+        ) {
+            Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                bottomItems.forEach { item ->
+                    val selected = route == item.route
+                    val tint by animateColorAsState(if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, label = "navTint")
+                    val fill by animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, label = "navFill")
+                    Row(
+                        Modifier.height(48.dp).clip(CircleShape).background(fill)
+                            .clickable(role = Role.Tab, onClick = { onSelect(item) })
+                            .padding(horizontal = if (selected) 16.dp else 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(item.icon, contentDescription = item.label, tint = tint, modifier = Modifier.size(24.dp))
+                        AnimatedVisibility(selected, enter = expandHorizontally() + fadeIn(), exit = shrinkHorizontally() + fadeOut()) {
+                            Text(item.label, color = tint, style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp, letterSpacing = 0.sp), maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 6.dp))
+                        }
+                    }
+                }
+            }
         }
     }
 }
