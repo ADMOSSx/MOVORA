@@ -183,6 +183,45 @@ internal class LibraryMediaImporter(
         }
     }
 
+
+    fun saveMoviePoster(title: String, bytes: ByteArray) {
+        val root = destinationRoot()
+        val posterName = "$title.jpg"
+        childUri(root, posterName)?.let { DocumentsContract.deleteDocument(resolver, it) }
+        val target = DocumentsContract.createDocument(resolver, root, "image/jpeg", posterName)
+            ?: throw IOException("Could not save the movie poster.")
+        resolver.openOutputStream(target, "w")?.use { it.write(bytes) }
+            ?: throw IOException("Could not write the movie poster.")
+    }
+
+    fun saveShowPoster(showTitle: String, bytes: ByteArray) {
+        val root = destinationRoot()
+        val folder = childUri(root, showTitle)
+            ?: throw IOException("Could not find the show folder to save its poster.")
+        childUri(folder, "poster.jpg")?.let { DocumentsContract.deleteDocument(resolver, it) }
+        val target = DocumentsContract.createDocument(resolver, folder, "image/jpeg", "poster.jpg")
+            ?: throw IOException("Could not save the show poster.")
+        resolver.openOutputStream(target, "w")?.use { it.write(bytes) }
+            ?: throw IOException("Could not write the show poster.")
+    }
+
+    private fun childUri(parent: Uri, name: String): Uri? {
+        val parentId = DocumentsContract.getDocumentId(parent)
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(destinationTree, parentId)
+        resolver.query(
+            children,
+            arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME),
+            null, null, null,
+        )?.use { cursor ->
+            while (cursor.moveToNext()) {
+                if (cursor.getString(1) == name) {
+                    return DocumentsContract.buildDocumentUriUsingTree(destinationTree, cursor.getString(0))
+                }
+            }
+        }
+        return null
+    }
+
     private fun destinationRoot(): Uri {
         val rootId = DocumentsContract.getTreeDocumentId(destinationTree)
         return DocumentsContract.buildDocumentUriUsingTree(destinationTree, rootId)
