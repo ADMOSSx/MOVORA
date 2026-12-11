@@ -19,7 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
@@ -89,7 +89,7 @@ fun MovieDetailScreen(app: MovoraApp, nav: NavController, movieId: Long) {
                 Text(movie.title, style = MaterialTheme.typography.titleLarge, maxLines = 1)
             }
             IconButton(onClick = { showActions = true }) {
-                Icon(Icons.Filled.MoreHoriz, contentDescription = "More actions")
+                Icon(Icons.Filled.MoreVert, contentDescription = "More actions")
             }
         }
 
