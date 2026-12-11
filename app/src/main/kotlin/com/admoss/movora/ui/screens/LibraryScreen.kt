@@ -77,6 +77,8 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
     var query by remember { mutableStateOf("") }
     var actionsFor by remember { mutableStateOf<MediaItemEntity?>(null) }
     var addDialogOpen by remember { mutableStateOf(false) }
+    var showNameDialogOpen by remember { mutableStateOf(false) }
+    var newShowName by remember { mutableStateOf("") }
     var importing by remember { mutableStateOf(false) }
     var importFeedback by remember { mutableStateOf<Pair<String, String>?>(null) }
     var libraryHeaderVisible by remember { mutableStateOf(true) }
@@ -171,6 +173,36 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
     }
     val showPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) importShow(uri)
+    }
+
+    fun importShowFiles(showTitle: String, sources: List<Uri>) {
+        if (importing) return
+        scope.launch {
+            importing = true
+            try {
+                val folderText = app.settings.storageFolderUri.first()
+                    ?: throw IllegalStateException("Choose your library folder in Settings before adding media.")
+                val destination = Uri.parse(folderText)
+                val result = withContext(Dispatchers.IO) {
+                    LibraryMediaImporter(context.contentResolver, destination).addShowFiles(showTitle, sources)
+                }
+                val refreshError = runCatching { app.repository.rebuildFromFolder(destination) }.exceptionOrNull()
+                val hasOriginals = result.title.contains("(originals kept:")
+                importFeedback = when {
+                    refreshError != null -> "Show added" to "“${result.title}” was added, but the library could not refresh. Use Rescan in Settings."
+                    hasOriginals -> "Show added — originals remain" to "MOVORA verified and added ${result.videoCount} episode videos, but Android did not allow deleting every original. The selected originals may still take space."
+                    else -> "Library updated" to "Created “${result.title}” and moved ${result.videoCount} episode videos plus ${result.supportFileCount} subtitle or artwork files."
+                }
+            } catch (error: Exception) {
+                importFeedback = "Could not add show" to (error.message?.takeIf { it.isNotBlank() } ?: "MOVORA could not add this show.")
+            } finally {
+                importing = false
+            }
+        }
+    }
+
+    val showFilesPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) importShowFiles(newShowName, uris)
     }
 
     val movieCount = movies.size
@@ -411,23 +443,63 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                     OutlinedButton(
                         onClick = {
                             addDialogOpen = false
-                            showPicker.launch(null)
+                            newShowName = ""
+                            showNameDialogOpen = true
                         },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Icon(Icons.Filled.Add, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text("Add a show folder")
+                        Text("Create a show")
                     }
                     Text(
-                        "For a show, choose one folder containing its episodes. Name episodes like S01E01, or use Season 1 folders with numbered episode files. MOVORA keeps season folders, subtitles and poster images.",
+                        "Enter a show name and select multiple episode videos. You can also include subtitle and artwork files. The existing folder-import option remains available below.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    TextButton(
+                        onClick = {
+                            addDialogOpen = false
+                            showPicker.launch(null)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Import an existing show folder instead") }
                 }
             },
             confirmButton = {
                 TextButton(onClick = { addDialogOpen = false }) { Text("Close") }
+            },
+        )
+    }
+
+    if (showNameDialogOpen) {
+        AlertDialog(
+            onDismissRequest = { showNameDialogOpen = false },
+            title = { Text("Create a show") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Enter the show name, then select its episode videos and any subtitle or artwork files.")
+                    OutlinedTextField(
+                        value = newShowName,
+                        onValueChange = { newShowName = it },
+                        singleLine = true,
+                        label = { Text("Show name") },
+                        placeholder = { Text("e.g. Breaking Bad") },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = newShowName.isNotBlank() && !importing,
+                    onClick = {
+                        showNameDialogOpen = false
+                        showFilesPicker.launch(arrayOf("video/*", "text/*", "image/*"))
+                    },
+                ) { Text("Choose files") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showNameDialogOpen = false }) { Text("Cancel") }
             },
         )
     }
