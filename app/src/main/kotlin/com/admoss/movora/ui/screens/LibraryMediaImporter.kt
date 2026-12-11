@@ -184,6 +184,14 @@ internal class LibraryMediaImporter(
     }
 
 
+    fun firstVideoUri(sourceTree: Uri): Uri? {
+        val rootId = DocumentsContract.getTreeDocumentId(sourceTree)
+        val files = mutableListOf<SourceFile>()
+        collectFiles(sourceTree, rootId, "", files, mutableListOf(), mutableSetOf(), 0)
+        val first = files.firstOrNull { extension(it.name) in VIDEO_EXTENSIONS } ?: return null
+        return DocumentsContract.buildDocumentUriUsingTree(sourceTree, first.documentId)
+    }
+
     fun saveMoviePoster(title: String, bytes: ByteArray) {
         val root = destinationRoot()
         val posterName = "$title.jpg"

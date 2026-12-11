@@ -81,10 +81,8 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
     var newShowName by remember { mutableStateOf("") }
     var importing by remember { mutableStateOf(false) }
     var importFeedback by remember { mutableStateOf<Pair<String, String>?>(null) }
-    val tmdbToken by app.settings.tmdbAccessToken.collectAsStateWithLifecycle(null)
     var askPoster by remember { mutableStateOf(false) }
     var posterPromptPending by remember { mutableStateOf(false) }
-    var posterSearchOpen by remember { mutableStateOf(false) }
     var posterTargetTitle by remember { mutableStateOf("") }
     var posterTargetIsShow by remember { mutableStateOf(false) }
     var libraryHeaderVisible by remember { mutableStateOf(true) }
@@ -123,12 +121,18 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                 val folderText = app.settings.storageFolderUri.first()
                     ?: throw IllegalStateException("Choose your library folder in Settings before adding media.")
                 val destination = Uri.parse(folderText)
+                val embeddedPoster = withContext(Dispatchers.IO) { extractEmbeddedPoster(context, source) }
                 val title = withContext(Dispatchers.IO) {
                     LibraryMediaImporter(context.contentResolver, destination).addMovie(source)
                 }
+                val embeddedPosterSaved = embeddedPoster?.let { bytes ->
+                    runCatching {
+                        withContext(Dispatchers.IO) { LibraryMediaImporter(context.contentResolver, destination).saveMoviePoster(title, bytes) }
+                    }.isSuccess
+                } ?: false
                 posterTargetTitle = title
                 posterTargetIsShow = false
-                posterPromptPending = true
+                posterPromptPending = !embeddedPosterSaved
                 val refreshError = runCatching { app.repository.rebuildFromFolder(destination) }.exceptionOrNull()
                 importFeedback = if (refreshError == null) {
                     "Library updated" to "“$title” was moved into your movie library. The original was removed after verification."
@@ -157,12 +161,16 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                 val folderText = app.settings.storageFolderUri.first()
                     ?: throw IllegalStateException("Choose your library folder in Settings before adding media.")
                 val destination = Uri.parse(folderText)
-                val result = withContext(Dispatchers.IO) {
-                    LibraryMediaImporter(context.contentResolver, destination).addShow(sourceTree)
-                }
+                val importer = LibraryMediaImporter(context.contentResolver, destination)
+                val sourceVideo = withContext(Dispatchers.IO) { importer.firstVideoUri(sourceTree) }
+                val embeddedPoster = sourceVideo?.let { withContext(Dispatchers.IO) { extractEmbeddedPoster(context, it) } }
+                val result = withContext(Dispatchers.IO) { importer.addShow(sourceTree) }
+                val embeddedPosterSaved = embeddedPoster?.let { bytes ->
+                    runCatching { withContext(Dispatchers.IO) { importer.saveShowPoster(result.title, bytes) } }.isSuccess
+                } ?: false
                 posterTargetTitle = result.title
                 posterTargetIsShow = true
-                posterPromptPending = true
+                posterPromptPending = !embeddedPosterSaved
                 val refreshError = runCatching { app.repository.rebuildFromFolder(destination) }.exceptionOrNull()
                 importFeedback = if (refreshError == null) {
                     "Library updated" to "Moved “${result.title}” with ${result.videoCount} video files and ${result.supportFileCount} subtitle or artwork files. Originals were removed after verification."
@@ -195,12 +203,21 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                 val folderText = app.settings.storageFolderUri.first()
                     ?: throw IllegalStateException("Choose your library folder in Settings before adding media.")
                 val destination = Uri.parse(folderText)
-                val result = withContext(Dispatchers.IO) {
-                    LibraryMediaImporter(context.contentResolver, destination).addShowFiles(showTitle, sources)
+                var embeddedPoster: ByteArray? = null
+                for (uri in sources) {
+                    embeddedPoster = withContext(Dispatchers.IO) { extractEmbeddedPoster(context, uri) }
+                    if (embeddedPoster != null) break
                 }
+                val importer = LibraryMediaImporter(context.contentResolver, destination)
+                val result = withContext(Dispatchers.IO) { importer.addShowFiles(showTitle, sources) }
+                val embeddedPosterSaved = embeddedPoster?.let { bytes ->
+                    runCatching {
+                        withContext(Dispatchers.IO) { importer.saveShowPoster(result.title.substringBefore(" (originals kept:"), bytes) }
+                    }.isSuccess
+                } ?: false
                 posterTargetTitle = result.title
                 posterTargetIsShow = true
-                posterPromptPending = true
+                posterPromptPending = !embeddedPosterSaved
                 val refreshError = runCatching { app.repository.rebuildFromFolder(destination) }.exceptionOrNull()
                 val hasOriginals = result.title.contains("(originals kept:")
                 importFeedback = when {
@@ -218,6 +235,31 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
 
     val showFilesPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) importShowFiles(newShowName, uris)
+    }
+
+    val posterImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                try {
+                    val folderText = app.settings.storageFolderUri.first()
+                        ?: throw IllegalStateException("Choose your library folder in Settings.")
+                    val destination = Uri.parse(folderText)
+                    val bytes = withContext(Dispatchers.IO) {
+                        context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                            ?: throw IllegalStateException("Could not read the selected image.")
+                    }
+                    withContext(Dispatchers.IO) {
+                        val importer = LibraryMediaImporter(context.contentResolver, destination)
+                        if (posterTargetIsShow) importer.saveShowPoster(posterTargetTitle.substringBefore(" (originals kept:"), bytes)
+                        else importer.saveMoviePoster(posterTargetTitle, bytes)
+                    }
+                    app.repository.rebuildFromFolder(destination)
+                    importFeedback = "Cover saved" to "Your selected image is saved in the MOVORA library and available offline."
+                } catch (error: Exception) {
+                    importFeedback = "Could not save cover" to (error.message ?: "MOVORA could not save this image.")
+                }
+            }
+        }
     }
 
     val movieCount = movies.size
@@ -523,45 +565,28 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
     if (askPoster) {
         AlertDialog(
             onDismissRequest = { askPoster = false },
-            title = { Text("Find an official cover?") },
-            text = { Text("Search TMDB for the original ${if (posterTargetIsShow) "show" else "movie"} poster and choose the exact image you want.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    askPoster = false
-                    if (tmdbToken.isNullOrBlank()) {
-                        importFeedback = "TMDB token needed" to "Add your free TMDB Read Access Token in Settings → Movie & show artwork, then add the cover."
-                    } else posterSearchOpen = true
-                }) { Text("Yes, find cover") }
-            },
-            dismissButton = { TextButton(onClick = { askPoster = false }) { Text("Not now") } },
-        )
-    }
-
-    if (posterSearchOpen && !tmdbToken.isNullOrBlank()) {
-        TmdbPosterSearchDialog(
-            accessToken = tmdbToken.orEmpty(),
-            initialQuery = posterTargetTitle.substringBefore(" (originals kept:"),
-            isShow = posterTargetIsShow,
-            onDismiss = { posterSearchOpen = false },
-            onPosterSelected = { bytes ->
-                posterSearchOpen = false
-                scope.launch {
-                    try {
-                        val folderText = app.settings.storageFolderUri.first()
-                            ?: throw IllegalStateException("Choose your library folder in Settings.")
-                        val destination = Uri.parse(folderText)
-                        withContext(Dispatchers.IO) {
-                            val importer = LibraryMediaImporter(context.contentResolver, destination)
-                            if (posterTargetIsShow) importer.saveShowPoster(posterTargetTitle.substringBefore(" (originals kept:"), bytes)
-                            else importer.saveMoviePoster(posterTargetTitle, bytes)
-                        }
-                        app.repository.rebuildFromFolder(destination)
-                        importFeedback = "Cover saved" to "The selected TMDB poster is now saved in your MOVORA library and remains available offline."
-                    } catch (e: Exception) {
-                        importFeedback = "Could not save cover" to (e.message ?: "MOVORA could not save this poster.")
-                    }
+            title = { Text("Add a cover?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("MOVORA checks the video for an embedded cover first. You can search the web or choose an image saved on your device.")
+                    Button(
+                        onClick = {
+                            askPoster = false
+                            val searchUrl = "https://www.google.com/search?tbm=isch&q=" + Uri.encode(posterTargetTitle.substringBefore(" (originals kept:"))
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(searchUrl)))
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Search images on the web") }
+                    OutlinedButton(
+                        onClick = {
+                            askPoster = false
+                            posterImagePicker.launch("image/*")
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Choose image from device") }
                 }
             },
+            confirmButton = { TextButton(onClick = { askPoster = false }) { Text("Skip") } },
         )
     }
 
