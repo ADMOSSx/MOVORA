@@ -56,6 +56,7 @@ import com.admoss.movora.ui.screens.CollectionsScreen
 import com.admoss.movora.ui.screens.DiagnosticsScreen
 import com.admoss.movora.ui.screens.HomeScreen
 import com.admoss.movora.ui.screens.LibraryScreen
+import com.admoss.movora.ui.screens.MovieDetailScreen
 import com.admoss.movora.ui.screens.OnboardingScreen
 import com.admoss.movora.ui.screens.PlayerScreen
 import com.admoss.movora.ui.screens.ReceiveScreen
@@ -113,6 +114,7 @@ fun MovoraNavHost(app: MovoraApp) {
             composable(Routes.COLLECTIONS) { CollectionsScreen(app, nav) }
             composable(Routes.SETTINGS) { SettingsScreen(app, nav) }
             composable(Routes.SERIES, listOf(navArgument("id") { type = NavType.LongType })) { SeriesDetailScreen(app, nav, it.arguments!!.getLong("id")) }
+            composable(Routes.MOVIE, listOf(navArgument("id") { type = NavType.LongType })) { MovieDetailScreen(app, nav, it.arguments!!.getLong("id")) }
             composable(Routes.COLLECTION, listOf(navArgument("id") { type = NavType.LongType })) { CollectionDetailScreen(app, nav, it.arguments!!.getLong("id")) }
             composable(Routes.SHARE) { ShareHubScreen(app, nav) }
             composable(Routes.SEND) { SendScreen(app, nav) }

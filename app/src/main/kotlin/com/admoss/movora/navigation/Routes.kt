@@ -14,6 +14,7 @@ object Routes {
     const val BENCHMARK = "benchmark"
 
     const val SERIES = "series/{id}"
+    const val MOVIE = "movie/{id}"
     const val COLLECTION = "collection/{id}"
     const val PLAYER = "player/{id}"
     const val SHARE_SERIES = "share/series/{id}"
@@ -21,6 +22,7 @@ object Routes {
     const val SHARE_COLLECTION = "share/collection/{id}"
 
     fun series(id: Long) = "series/$id"
+    fun movie(id: Long) = "movie/$id"
     fun collection(id: Long) = "collection/$id"
     fun player(id: Long) = "player/$id"
     fun shareSeries(id: Long) = "share/series/$id"

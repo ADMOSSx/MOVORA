@@ -426,7 +426,7 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                             movie.title,
                             movie.posterUri,
                             movie.documentUri,
-                            onClick = { nav.play(movie) },
+                            onClick = { nav.navigate(Routes.movie(movie.id)) },
                             onLongClick = { actionsFor = movie },
                         )
                     }
