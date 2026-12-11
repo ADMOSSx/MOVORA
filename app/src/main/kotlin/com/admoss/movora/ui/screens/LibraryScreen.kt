@@ -83,6 +83,7 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
     var importFeedback by remember { mutableStateOf<Pair<String, String>?>(null) }
     val tmdbToken by app.settings.tmdbAccessToken.collectAsStateWithLifecycle(null)
     var askPoster by remember { mutableStateOf(false) }
+    var posterPromptPending by remember { mutableStateOf(false) }
     var posterSearchOpen by remember { mutableStateOf(false) }
     var posterTargetTitle by remember { mutableStateOf("") }
     var posterTargetIsShow by remember { mutableStateOf(false) }
@@ -127,7 +128,7 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                 }
                 posterTargetTitle = title
                 posterTargetIsShow = false
-                askPoster = true
+                posterPromptPending = true
                 val refreshError = runCatching { app.repository.rebuildFromFolder(destination) }.exceptionOrNull()
                 importFeedback = if (refreshError == null) {
                     "Library updated" to "“$title” was moved into your movie library. The original was removed after verification."
@@ -569,7 +570,7 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
             onDismissRequest = { importFeedback = null },
             title = { Text(title) },
             text = { Text(message) },
-            confirmButton = { TextButton(onClick = { importFeedback = null }) { Text("Done") } },
+            confirmButton = { TextButton(onClick = { importFeedback = null; if (posterPromptPending) { posterPromptPending = false; askPoster = true } }) { Text("Done") } },
         )
     }
 
