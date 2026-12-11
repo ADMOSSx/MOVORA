@@ -164,10 +164,10 @@ fun HomeScreen(app: MovoraApp, nav: NavController) {
         }
 
         SectionRow("Continue watching", continueWatching.filterNot { it.id == featured?.id }, itemWidth = 148.dp) { item ->
-            PosterCard(item.displayTitle(), item.posterUri, item.documentUri, progress = progress[item.id], onClick = { nav.play(item) })
+            PosterCard(item.displayTitle(), item.posterUri, item.documentUri, progress = progress[item.id], onClick = { nav.openMedia(item) })
         }
         SectionRow("Favorites", favorites.filterNot { it.id == featured?.id }) { item ->
-            PosterCard(item.displayTitle(), item.posterUri, item.documentUri, onClick = { nav.play(item) })
+            PosterCard(item.displayTitle(), item.posterUri, item.documentUri, onClick = { nav.openMedia(item) })
         }
         SectionRow("Recently added", recent.filterNot { it.id == featured?.id }) { item ->
             PosterCard(item.displayTitle(), item.posterUri, item.documentUri, onClick = { nav.play(item) })
