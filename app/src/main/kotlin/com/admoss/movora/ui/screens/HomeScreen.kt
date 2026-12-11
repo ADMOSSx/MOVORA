@@ -40,7 +40,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,7 +58,6 @@ import com.admoss.movora.data.entities.MediaType
 import com.admoss.movora.navigation.Routes
 import com.admoss.movora.ui.components.EmptyState
 import com.admoss.movora.ui.components.PosterImage
-import kotlinx.coroutines.launch
 
 private val DiscoverOrange = Color(0xFFFF3D00)
 private val DiscoverMuted = Color(0xFFCBC8C8)
