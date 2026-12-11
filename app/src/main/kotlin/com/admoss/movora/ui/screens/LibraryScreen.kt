@@ -120,9 +120,9 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                 }
                 val refreshError = runCatching { app.repository.rebuildFromFolder(destination) }.exceptionOrNull()
                 importFeedback = if (refreshError == null) {
-                    "Library updated" to "“$title” was added to your movie library."
+                    "Library updated" to "“$title” was moved into your movie library. The original was removed after verification."
                 } else {
-                    "Media copied" to "“$title” was copied into your library, but the list could not refresh. Use Rescan in Settings."
+                    "Media moved" to "“$title” was moved into your library, but the list could not refresh. Use Rescan in Settings."
                 }
             } catch (error: Exception) {
                 importFeedback = "Could not add movie" to (error.message?.takeIf { it.isNotBlank() } ?: "MOVORA could not add this movie.")
@@ -151,9 +151,9 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                 }
                 val refreshError = runCatching { app.repository.rebuildFromFolder(destination) }.exceptionOrNull()
                 importFeedback = if (refreshError == null) {
-                    "Library updated" to "Added “${result.title}” with ${result.videoCount} video files and ${result.supportFileCount} subtitle or artwork files."
+                    "Library updated" to "Moved “${result.title}” with ${result.videoCount} video files and ${result.supportFileCount} subtitle or artwork files. Originals were removed after verification."
                 } else {
-                    "Media copied" to "“${result.title}” was copied, but the list could not refresh. Use Rescan in Settings."
+                    "Media moved" to "“${result.title}” was moved, but the list could not refresh. Use Rescan in Settings."
                 }
             } catch (error: Exception) {
                 importFeedback = "Could not add show" to (error.message?.takeIf { it.isNotBlank() } ?: "MOVORA could not add this show.")
