@@ -47,6 +47,58 @@ internal class LibraryMediaImporter(
         return finalName.substringBeforeLast('.', finalName)
     }
 
+    fun addShowFiles(showTitle: String, sources: List<Uri>): ShowImportResult {
+        val title = safeName(showTitle.trim())
+        require(title.isNotBlank() && title != "Media") { "Enter a show name." }
+        val uniqueSources = sources.distinct()
+        require(uniqueSources.isNotEmpty()) { "Select at least one episode file." }
+
+        val selected = uniqueSources.map { uri ->
+            val name = safeName(displayName(uri))
+            require(extension(name) in SUPPORTED_EXTENSIONS) { "Unsupported file: $name" }
+            uri to name
+        }
+        val videos = selected.count { extension(it.second) in VIDEO_EXTENSIONS }
+        require(videos > 0) { "Select at least one supported video episode." }
+
+        val root = destinationRoot()
+        val folderName = uniqueName(root, title, directory = true)
+        val showFolder = DocumentsContract.createDocument(
+            resolver, root, DocumentsContract.Document.MIME_TYPE_DIR, folderName,
+        ) ?: throw IOException("MOVORA could not create a show folder.")
+
+        val createdFiles = mutableListOf<Uri>()
+        var allVerified = false
+        try {
+            selected.forEach { (source, name) ->
+                val targetName = uniqueName(showFolder, name)
+                val target = DocumentsContract.createDocument(resolver, showFolder, mimeType(targetName), targetName)
+                    ?: throw IOException("Could not create '$name' in the show folder.")
+                createdFiles += target
+                copyAndVerify(source, target)
+            }
+            allVerified = true
+
+            val failedDeletes = selected.count { (source, _) ->
+                !runCatching { DocumentsContract.deleteDocument(resolver, source) }.getOrDefault(false)
+            }
+            if (failedDeletes > 0) {
+                return ShowImportResult(
+                    "$folderName (originals kept: $failedDeletes)",
+                    videos,
+                    selected.size - videos,
+                )
+            }
+            return ShowImportResult(folderName, videos, selected.size - videos)
+        } catch (error: Exception) {
+            if (!allVerified) {
+                createdFiles.forEach { target -> runCatching { DocumentsContract.deleteDocument(resolver, target) } }
+                runCatching { DocumentsContract.deleteDocument(resolver, showFolder) }
+            }
+            throw error
+        }
+    }
+
     fun addShow(sourceTree: Uri): ShowImportResult {
         val sourceRootId = DocumentsContract.getTreeDocumentId(sourceTree)
         val destinationRootId = DocumentsContract.getTreeDocumentId(destinationTree)
