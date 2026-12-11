@@ -122,6 +122,8 @@ internal class LibraryMediaImporter(
                 val directory = DocumentsContract.buildDocumentUriUsingTree(sourceTree, directoryId)
                 runCatching { DocumentsContract.deleteDocument(resolver, directory) }
             }
+            // Remove the selected show folder too when it is empty; providers may refuse non-empty folders.
+            runCatching { DocumentsContract.deleteDocument(resolver, sourceRoot) }
             return ShowImportResult(showFolderName, videos, supportCount)
         } catch (error: Exception) {
             if (!allFilesVerified) runCatching { DocumentsContract.deleteDocument(resolver, showFolder) }
