@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import java.io.IOException
+import java.security.MessageDigest
 
 internal data class ShowImportResult(
     val title: String,
@@ -13,8 +14,7 @@ internal data class ShowImportResult(
 )
 
 /**
- * Copies user-selected media into the existing library folder through the Storage Access Framework.
- * Source files are streamed; they are never loaded fully into memory.
+ * Moves selected media into the library through SAF. Originals are deleted only after SHA-256 verification.
  */
 internal class LibraryMediaImporter(
     private val resolver: ContentResolver,
@@ -34,7 +34,10 @@ internal class LibraryMediaImporter(
         ) ?: throw IOException("MOVORA could not create a file in your library folder.")
 
         try {
-            copy(source, target)
+            copyAndVerify(source, target)
+            if (!DocumentsContract.deleteDocument(resolver, source)) {
+                throw IOException("Movie added, but Android could not delete the original. Remove it manually only if you want to free the extra space.")
+            }
         } catch (error: Exception) {
             runCatching { DocumentsContract.deleteDocument(resolver, target) }
             throw error
@@ -52,7 +55,8 @@ internal class LibraryMediaImporter(
         val sourceRoot = DocumentsContract.buildDocumentUriUsingTree(sourceTree, sourceRootId)
         val title = safeName(displayName(sourceRoot).ifBlank { "New Show" })
         val sourceFiles = mutableListOf<SourceFile>()
-        collectFiles(sourceTree, sourceRootId, "", sourceFiles, mutableSetOf(), 0)
+        val sourceDirectories = mutableListOf<String>()
+        collectFiles(sourceTree, sourceRootId, "", sourceFiles, sourceDirectories, mutableSetOf(), 0)
 
         val videos = sourceFiles.count { extension(it.name) in VIDEO_EXTENSIONS }
         require(videos > 0) {
@@ -99,9 +103,20 @@ internal class LibraryMediaImporter(
                     targetName,
                 ) ?: throw IOException("Could not create '${file.name}'.")
                 val source = DocumentsContract.buildDocumentUriUsingTree(sourceTree, file.documentId)
-                copy(source, target)
+                copyAndVerify(source, target)
 
                 if (extension(file.name) !in VIDEO_EXTENSIONS) supportCount++
+            }
+            // Keep every original until all selected files have copied and passed SHA-256 verification.
+            sourceFiles.forEach { file ->
+                val original = DocumentsContract.buildDocumentUriUsingTree(sourceTree, file.documentId)
+                if (!DocumentsContract.deleteDocument(resolver, original)) {
+                    throw IOException("Show copied, but Android could not delete every original file. Check the source folder before removing anything manually.")
+                }
+            }
+            sourceDirectories.asReversed().forEach { directoryId ->
+                val directory = DocumentsContract.buildDocumentUriUsingTree(sourceTree, directoryId)
+                runCatching { DocumentsContract.deleteDocument(resolver, directory) }
             }
             return ShowImportResult(showFolderName, videos, supportCount)
         } catch (error: Exception) {
@@ -120,6 +135,7 @@ internal class LibraryMediaImporter(
         directoryId: String,
         relativeDirectory: String,
         result: MutableList<SourceFile>,
+        directories: MutableList<String>,
         visited: MutableSet<String>,
         depth: Int,
     ) {
@@ -144,11 +160,13 @@ internal class LibraryMediaImporter(
                 if (name.startsWith(".")) continue
                 val mime = cursor.getString(2).orEmpty()
                 if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
+                    directories += id
                     collectFiles(
                         tree,
                         id,
                         if (relativeDirectory.isEmpty()) safeName(name) else "$relativeDirectory/${safeName(name)}",
                         result,
+                        directories,
                         visited,
                         depth + 1,
                     )
@@ -195,14 +213,33 @@ internal class LibraryMediaImporter(
         return uri.lastPathSegment?.substringAfterLast('/') ?: "Media"
     }
 
-    private fun copy(source: Uri, target: Uri) {
+    private fun copyAndVerify(source: Uri, target: Uri) {
+        val copiedHash = MessageDigest.getInstance("SHA-256")
         val input = resolver.openInputStream(source) ?: throw IOException("Could not open the selected file.")
         val output = resolver.openOutputStream(target, "w") ?: throw IOException("Could not write into the library folder.")
         input.use { src ->
             output.use { dest ->
-                src.copyTo(dest, DEFAULT_BUFFER_SIZE)
+                val buffer = ByteArray(COPY_BUFFER_SIZE)
+                while (true) {
+                    val count = src.read(buffer)
+                    if (count < 0) break
+                    dest.write(buffer, 0, count)
+                    copiedHash.update(buffer, 0, count)
+                }
                 dest.flush()
             }
+        }
+        val sourceHash = MessageDigest.getInstance("SHA-256")
+        resolver.openInputStream(source)?.use { src ->
+            val buffer = ByteArray(COPY_BUFFER_SIZE)
+            while (true) {
+                val count = src.read(buffer)
+                if (count < 0) break
+                sourceHash.update(buffer, 0, count)
+            }
+        } ?: throw IOException("Could not verify the original file.")
+        if (!copiedHash.digest().contentEquals(sourceHash.digest())) {
+            throw IOException("File verification failed. The original was kept safe.")
         }
     }
 
@@ -234,6 +271,7 @@ internal class LibraryMediaImporter(
 
     private companion object {
         const val MAX_DEPTH = 24
+        const val COPY_BUFFER_SIZE = 256 * 1024
         val VIDEO_EXTENSIONS = setOf("mkv", "mp4", "avi", "mov", "m4v", "wmv", "ts", "webm", "flv", "mpg", "mpeg", "m2ts")
         val SUPPORT_EXTENSIONS = setOf("srt", "vtt", "ass", "ssa", "jpg", "jpeg", "png", "webp")
         val SUPPORTED_EXTENSIONS = VIDEO_EXTENSIONS + SUPPORT_EXTENSIONS
