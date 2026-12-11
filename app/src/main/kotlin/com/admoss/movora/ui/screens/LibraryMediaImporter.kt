@@ -74,7 +74,6 @@ internal class LibraryMediaImporter(
 
             sourceFiles.sortedBy { it.relativePath }.forEach { file ->
                 val segments = file.relativePath.split('/')
-                val parentPath = segments.dropLast(1).joinToString("/")
                 var currentPath = ""
                 var parentUri = showFolder
 
@@ -236,7 +235,6 @@ internal class LibraryMediaImporter(
     private companion object {
         const val MAX_DEPTH = 24
         val VIDEO_EXTENSIONS = setOf("mkv", "mp4", "avi", "mov", "m4v", "wmv", "ts", "webm", "flv", "mpg", "mpeg", "m2ts")
-        val SUPPORT_EXTENSIONS = setOf("srt", "vtt", "ass", "ssa", "jpg", "jpeg", "png", "webp")
         val SUPPORTED_EXTENSIONS = VIDEO_EXTENSIONS + SUPPORT_EXTENSIONS
     }
 }
