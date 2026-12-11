@@ -50,6 +50,11 @@ jobs:
       - name: Lint
         run: ./gradlew lintDebug
 
+      - name: Show lint reports
+        if: failure()
+        shell: bash
+        run: find . -path '*lint_intermediate_text_report*' -name '*.txt' -exec cat {} +
+
       - name: Build debug APK
         run: ./gradlew assembleDebug
 

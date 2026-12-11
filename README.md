@@ -95,7 +95,7 @@ MOVORA tests the folder when you choose it:
 | `WAKE_LOCK` | Keep the processor awake during a transfer. |
 
 No storage permissions are requested; the library folder is accessed through Android's folder picker. CI fails if the merged
-manifest lacks one of these or gains a storage, coarse-location, background-location, battery-optimization or `dataSync` permission.
+manifest lacks one of these or gains a storage, background-location, battery-optimization or `dataSync` permission.
 
 ## Speed
 
@@ -170,4 +170,3 @@ CameraX 1.7.0, BouncyCastle 1.86, `minSdk 29`, `targetSdk 36`, `compileSdk 37.1`
 ## License
 
 No license file has been added yet. Until ADMOSS chooses one, all rights are reserved.
-"# MOVORA" 

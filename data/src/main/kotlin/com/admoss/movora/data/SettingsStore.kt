@@ -36,24 +36,36 @@ class SettingsStore(private val context: Context) {
     val preferredAudioLanguage: Flow<String?> = data.map { it[AUDIO_LANGUAGE] }
     val preferredSubtitleLanguage: Flow<String?> = data.map { it[SUBTITLE_LANGUAGE] }
 
-    suspend fun setPreferredAudioLanguage(language: String?) = context.settingsDataStore.edit {
-        if (language.isNullOrBlank()) it.remove(AUDIO_LANGUAGE) else it[AUDIO_LANGUAGE] = language
+    suspend fun setPreferredAudioLanguage(language: String?) {
+        context.settingsDataStore.edit {
+            if (language.isNullOrBlank()) it.remove(AUDIO_LANGUAGE) else it[AUDIO_LANGUAGE] = language
+        }
     }
 
-    suspend fun setPreferredSubtitleLanguage(language: String?) = context.settingsDataStore.edit {
-        if (language.isNullOrBlank()) it.remove(SUBTITLE_LANGUAGE) else it[SUBTITLE_LANGUAGE] = language
+    suspend fun setPreferredSubtitleLanguage(language: String?) {
+        context.settingsDataStore.edit {
+            if (language.isNullOrBlank()) it.remove(SUBTITLE_LANGUAGE) else it[SUBTITLE_LANGUAGE] = language
+        }
     }
 
-    suspend fun setTheme(mode: ThemeMode) = context.settingsDataStore.edit { it[THEME] = mode.name }
-
-    suspend fun setStorageFolder(uri: String, mode: String) = context.settingsDataStore.edit {
-        it[FOLDER] = uri
-        it[STORAGE_MODE] = mode
+    suspend fun setTheme(mode: ThemeMode) {
+        context.settingsDataStore.edit { it[THEME] = mode.name }
     }
 
-    suspend fun setStreamCount(n: Int) = context.settingsDataStore.edit { it[STREAMS] = TransferSettings.clampStreams(n) }
+    suspend fun setStorageFolder(uri: String, mode: String) {
+        context.settingsDataStore.edit {
+            it[FOLDER] = uri
+            it[STORAGE_MODE] = mode
+        }
+    }
 
-    suspend fun setChunkSizeBytes(bytes: Long) = context.settingsDataStore.edit { it[CHUNK] = TransferSettings.clampChunkSize(bytes) }
+    suspend fun setStreamCount(n: Int) {
+        context.settingsDataStore.edit { it[STREAMS] = TransferSettings.clampStreams(n) }
+    }
+
+    suspend fun setChunkSizeBytes(bytes: Long) {
+        context.settingsDataStore.edit { it[CHUNK] = TransferSettings.clampChunkSize(bytes) }
+    }
 
     private companion object {
         val THEME = stringPreferencesKey("theme")

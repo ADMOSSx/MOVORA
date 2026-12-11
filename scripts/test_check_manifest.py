@@ -38,9 +38,10 @@ def test_fine_location_without_max_sdk_fails():
     assert r.returncode != 0 and "ACCESS_FINE_LOCATION" in (r.stdout + r.stderr)
 
 
-def test_coarse_location_fails():
-    text = real().replace("<application", '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n<application', 1)
-    assert run(text).returncode != 0
+def test_coarse_location_without_max_sdk_fails():
+    text = real().replace('ACCESS_COARSE_LOCATION" android:maxSdkVersion="32"', 'ACCESS_COARSE_LOCATION"')
+    r = run(text)
+    assert r.returncode != 0 and "ACCESS_COARSE_LOCATION" in (r.stdout + r.stderr)
 
 
 def test_service_must_be_connected_device_only():

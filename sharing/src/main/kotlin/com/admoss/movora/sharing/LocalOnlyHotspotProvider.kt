@@ -70,13 +70,8 @@ class LocalOnlyHotspotProvider(private val context: Context) : LinkProvider {
             val ssid = (if (Build.VERSION.SDK_INT >= 33) c.wifiSsid?.toString() else c.ssid)?.trim('"') ?: ""
             val password = c.passphrase ?: ""
             val security = if (c.securityType == SoftApConfiguration.SECURITY_TYPE_WPA3_SAE) "WPA3" else "WPA2"
-            val band = when (c.band) {
-                SoftApConfiguration.BAND_2GHZ -> "2.4 GHz"
-                SoftApConfiguration.BAND_5GHZ -> "5 GHz"
-                SoftApConfiguration.BAND_6GHZ -> "6 GHz"
-                else -> null
-            }
-            return LinkResult.Up(ssid, password, security, band)
+            // The public SDK does not expose the hotspot band, so it is left unknown.
+            return LinkResult.Up(ssid, password, security, null)
         }
         val c = res.wifiConfiguration
         return LinkResult.Up(c?.SSID?.trim('"') ?: "", c?.preSharedKey?.trim('"') ?: "", "WPA2", null)

@@ -226,7 +226,7 @@ fun PlayerScreen(app: MovoraApp, nav: NavController, mediaId: Long) {
     }
 
     when (dialog) {
-        TrackDialog.AUDIO -> TrackPickerDialog("Audio", state.audioTracks, allowOff = false, onPick = { controller.selectAudio(it) }) { dialog = TrackDialog.NONE }
+        TrackDialog.AUDIO -> TrackPickerDialog("Audio", state.audioTracks, allowOff = false, onPick = { id -> id?.let { controller.selectAudio(it) } }) { dialog = TrackDialog.NONE }
         TrackDialog.SUBTITLES -> TrackPickerDialog("Subtitles", state.subtitleTracks, allowOff = true, onPick = { controller.selectSubtitle(it) }) { dialog = TrackDialog.NONE }
         TrackDialog.NONE -> Unit
     }

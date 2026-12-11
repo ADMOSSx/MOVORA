@@ -180,13 +180,14 @@ Official guidance verified: a local-only hotspot needs `NEARBY_WIFI_DEVICES` on 
 | `CHANGE_NETWORK_STATE` | normal | `requestNetwork` to join the sender's hotspot; also satisfies the `connectedDevice` prerequisite | Receiver (declared on both) |
 | `NEARBY_WIFI_DEVICES` | runtime, API 33+ | Hotspot start (sender) and Android 16 local-network access (both) | Declared with `neverForLocation`, because MOVORA derives no location from Wi-Fi; the flag is omitted only if that ever changes |
 | `ACCESS_FINE_LOCATION` | runtime, **`maxSdkVersion="32"`** | Hotspot start on Android 12 and below | The system Location switch must also be on there |
+| `ACCESS_COARSE_LOCATION` | runtime, **`maxSdkVersion="32"`** | Must be requested together with fine location on Android 12 | Sender |
 | `FOREGROUND_SERVICE` | normal | Foreground service | Both |
 | **`FOREGROUND_SERVICE_CONNECTED_DEVICE`** | normal | Service type `connectedDevice` | Both |
 | `POST_NOTIFICATIONS` | runtime, API 33+ | Transfer notification | Optional; transfer runs without it |
 | `CAMERA` | runtime | QR scanning | Receiver; camera feature declared **not required** |
 | `WAKE_LOCK` | normal | CPU wake lock and Wi-Fi lock during transfer | Both |
 
-**Not requested:** storage permissions (the chosen folder uses SAF), background location, battery-optimization exemption, `ACCESS_COARSE_LOCATION`. The Wi-Fi hardware feature is declared **required**, since the app cannot work without it.
+**Not requested:** storage permissions (the chosen folder uses SAF), background location, battery-optimization exemption. The Wi-Fi hardware feature is declared **required**, since the app cannot work without it.
 
 **Runtime flow:** each permission is requested at the moment of use with a one-line reason; a denial shows what will not work; a permanent denial links to the app's settings page. Declined notifications never block a transfer.
 **CI check (C13):** a script prints the merged manifest's permissions and fails the build if any permission in this table is missing or if a forbidden one appears. Android Lint's missing-permission check also runs.

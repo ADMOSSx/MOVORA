@@ -6,6 +6,7 @@ import kotlin.test.assertTrue
 import org.junit.jupiter.api.Test
 
 class PermissionPlannerTest {
+    private val coarse = "android.permission.ACCESS_COARSE_LOCATION"
     private val fine = "android.permission.ACCESS_FINE_LOCATION"
     private val nearby = "android.permission.NEARBY_WIFI_DEVICES"
     private val camera = "android.permission.CAMERA"
@@ -13,8 +14,8 @@ class PermissionPlannerTest {
 
     private fun names(role: Role, sdk: Int) = PermissionPlanner.runtimeNeeded(role, sdk).map { it.permission }.toSet()
 
-    @Test fun senderOnAndroid12NeedsFineLocationAndLocationServiceOn() {
-        assertEquals(setOf(fine), names(Role.SENDER, 32))
+    @Test fun senderOnAndroid12NeedsFineAndCoarseLocationAndLocationServiceOn() {
+        assertEquals(setOf(fine, coarse), names(Role.SENDER, 32))
         assertTrue(PermissionPlanner.needsLocationServiceOn(Role.SENDER, 32))
     }
 
