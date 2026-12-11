@@ -155,7 +155,7 @@ fun MovieDetailScreen(app: MovoraApp, nav: NavController, movieId: Long) {
                 }
             }
             OutlinedButton(onClick = { showActions = true }, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Filled.MoreHoriz, contentDescription = null)
+                Icon(Icons.Filled.MoreVert, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text("More options")
             }
