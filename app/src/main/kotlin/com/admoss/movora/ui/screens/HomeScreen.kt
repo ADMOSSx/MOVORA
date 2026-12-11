@@ -170,7 +170,7 @@ fun HomeScreen(app: MovoraApp, nav: NavController) {
             PosterCard(item.displayTitle(), item.posterUri, item.documentUri, onClick = { nav.openMedia(item) })
         }
         SectionRow("Recently added", recent.filterNot { it.id == featured?.id }) { item ->
-            PosterCard(item.displayTitle(), item.posterUri, item.documentUri, onClick = { nav.play(item) })
+            PosterCard(item.displayTitle(), item.posterUri, item.documentUri, onClick = { nav.openMedia(item) })
         }
     }
 }
