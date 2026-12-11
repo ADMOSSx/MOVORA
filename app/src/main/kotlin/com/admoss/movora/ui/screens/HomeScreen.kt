@@ -63,6 +63,10 @@ fun MediaItemEntity.displayTitle(): String =
 /** Opens the item: a movie or episode goes straight to the player. */
 fun NavController.play(item: MediaItemEntity) = navigate(Routes.player(item.id))
 
+fun NavController.openMedia(item: MediaItemEntity) {
+    if (item.type == MediaType.MOVIE) navigate(Routes.movie(item.id)) else play(item)
+}
+
 @Composable
 fun HomeScreen(app: MovoraApp, nav: NavController) {
     val repo = app.repository
@@ -155,7 +159,7 @@ fun HomeScreen(app: MovoraApp, nav: NavController) {
                 eyebrow = featuredLabel,
                 actionLabel = if (featuredIsContinue) "Continue watching" else "Play now",
                 progress = progress[item.id],
-                onClick = { nav.play(item) },
+                onClick = { nav.openMedia(item) },
             )
         }
 
