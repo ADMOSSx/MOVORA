@@ -23,7 +23,15 @@ class SettingsStore(private val context: Context) {
         runCatching { ThemeMode.valueOf(p[THEME] ?: ThemeMode.DARK.name) }.getOrDefault(ThemeMode.DARK)
     }
 
-    val storageFolderUri: Flow<String?> = data.map { it[FOLDER] }\n\n    val tmdbAccessToken: Flow<String?> = data.map { it[TMDB_ACCESS_TOKEN] }\n\n    suspend fun setTmdbAccessToken(token: String?) {\n        context.settingsDataStore.edit {\n            if (token.isNullOrBlank()) it.remove(TMDB_ACCESS_TOKEN) else it[TMDB_ACCESS_TOKEN] = token.trim()\n        }\n    }
+    val storageFolderUri: Flow<String?> = data.map { it[FOLDER] }
+
+    val tmdbAccessToken: Flow<String?> = data.map { it[TMDB_ACCESS_TOKEN] }
+
+    suspend fun setTmdbAccessToken(token: String?) {
+        context.settingsDataStore.edit {
+            if (token.isNullOrBlank()) it.remove(TMDB_ACCESS_TOKEN) else it[TMDB_ACCESS_TOKEN] = token.trim()
+        }
+    }
 
     /** The StorageMode name chosen by the folder probe ("DIRECT" or "STAGED"), or null before onboarding. */
     val storageMode: Flow<String?> = data.map { it[STORAGE_MODE] }
@@ -68,7 +76,8 @@ class SettingsStore(private val context: Context) {
     }
 
     private companion object {
-        val THEME = stringPreferencesKey("theme")\n        val TMDB_ACCESS_TOKEN = stringPreferencesKey("tmdb_access_token")
+        val THEME = stringPreferencesKey("theme")
+        val TMDB_ACCESS_TOKEN = stringPreferencesKey("tmdb_access_token")
         val FOLDER = stringPreferencesKey("storage_folder_uri")
         val STORAGE_MODE = stringPreferencesKey("storage_mode")
         val STREAMS = intPreferencesKey("stream_count")
