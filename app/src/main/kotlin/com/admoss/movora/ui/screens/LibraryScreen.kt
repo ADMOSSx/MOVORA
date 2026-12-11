@@ -81,6 +81,11 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
     var newShowName by remember { mutableStateOf("") }
     var importing by remember { mutableStateOf(false) }
     var importFeedback by remember { mutableStateOf<Pair<String, String>?>(null) }
+    val tmdbToken by app.settings.tmdbAccessToken.collectAsStateWithLifecycle(null)
+    var askPoster by remember { mutableStateOf(false) }
+    var posterSearchOpen by remember { mutableStateOf(false) }
+    var posterTargetTitle by remember { mutableStateOf("") }
+    var posterTargetIsShow by remember { mutableStateOf(false) }
     var libraryHeaderVisible by remember { mutableStateOf(true) }
     val libraryScrollConnection = remember {
         object : NestedScrollConnection {
@@ -120,6 +125,9 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                 val title = withContext(Dispatchers.IO) {
                     LibraryMediaImporter(context.contentResolver, destination).addMovie(source)
                 }
+                posterTargetTitle = title
+                posterTargetIsShow = false
+                askPoster = true
                 val refreshError = runCatching { app.repository.rebuildFromFolder(destination) }.exceptionOrNull()
                 importFeedback = if (refreshError == null) {
                     "Library updated" to "“$title” was moved into your movie library. The original was removed after verification."
@@ -151,6 +159,9 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                 val result = withContext(Dispatchers.IO) {
                     LibraryMediaImporter(context.contentResolver, destination).addShow(sourceTree)
                 }
+                posterTargetTitle = result.title
+                posterTargetIsShow = true
+                askPoster = true
                 val refreshError = runCatching { app.repository.rebuildFromFolder(destination) }.exceptionOrNull()
                 importFeedback = if (refreshError == null) {
                     "Library updated" to "Moved “${result.title}” with ${result.videoCount} video files and ${result.supportFileCount} subtitle or artwork files. Originals were removed after verification."
@@ -186,6 +197,9 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                 val result = withContext(Dispatchers.IO) {
                     LibraryMediaImporter(context.contentResolver, destination).addShowFiles(showTitle, sources)
                 }
+                posterTargetTitle = result.title
+                posterTargetIsShow = true
+                askPoster = true
                 val refreshError = runCatching { app.repository.rebuildFromFolder(destination) }.exceptionOrNull()
                 val hasOriginals = result.title.contains("(originals kept:")
                 importFeedback = when {
@@ -500,6 +514,52 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
             },
             dismissButton = {
                 TextButton(onClick = { showNameDialogOpen = false }) { Text("Cancel") }
+            },
+        )
+    }
+
+
+    if (askPoster) {
+        AlertDialog(
+            onDismissRequest = { askPoster = false },
+            title = { Text("Find an official cover?") },
+            text = { Text("Search TMDB for the original ${if (posterTargetIsShow) "show" else "movie"} poster and choose the exact image you want.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    askPoster = false
+                    if (tmdbToken.isNullOrBlank()) {
+                        importFeedback = "TMDB token needed" to "Add your free TMDB Read Access Token in Settings → Movie & show artwork, then add the cover."
+                    } else posterSearchOpen = true
+                }) { Text("Yes, find cover") }
+            },
+            dismissButton = { TextButton(onClick = { askPoster = false }) { Text("Not now") } },
+        )
+    }
+
+    if (posterSearchOpen && !tmdbToken.isNullOrBlank()) {
+        TmdbPosterSearchDialog(
+            accessToken = tmdbToken.orEmpty(),
+            initialQuery = posterTargetTitle.substringBefore(" (originals kept:"),
+            isShow = posterTargetIsShow,
+            onDismiss = { posterSearchOpen = false },
+            onPosterSelected = { bytes ->
+                posterSearchOpen = false
+                scope.launch {
+                    try {
+                        val folderText = app.settings.storageFolderUri.first()
+                            ?: throw IllegalStateException("Choose your library folder in Settings.")
+                        val destination = Uri.parse(folderText)
+                        withContext(Dispatchers.IO) {
+                            val importer = LibraryMediaImporter(context.contentResolver, destination)
+                            if (posterTargetIsShow) importer.saveShowPoster(posterTargetTitle.substringBefore(" (originals kept:"), bytes)
+                            else importer.saveMoviePoster(posterTargetTitle, bytes)
+                        }
+                        app.repository.rebuildFromFolder(destination)
+                        importFeedback = "Cover saved" to "The selected TMDB poster is now saved in your MOVORA library and remains available offline."
+                    } catch (e: Exception) {
+                        importFeedback = "Could not save cover" to (e.message ?: "MOVORA could not save this poster.")
+                    }
+                }
             },
         )
     }
