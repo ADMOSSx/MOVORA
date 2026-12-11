@@ -125,14 +125,14 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                 val title = withContext(Dispatchers.IO) {
                     LibraryMediaImporter(context.contentResolver, destination).addMovie(source)
                 }
-                if (embeddedPoster != null) {
+                val embeddedPosterSaved = embeddedPoster?.let { bytes ->
                     runCatching {
-                        withContext(Dispatchers.IO) { LibraryMediaImporter(context.contentResolver, destination).saveMoviePoster(title, embeddedPoster) }
-                    }
-                }
+                        withContext(Dispatchers.IO) { LibraryMediaImporter(context.contentResolver, destination).saveMoviePoster(title, bytes) }
+                    }.isSuccess
+                } ?: false
                 posterTargetTitle = title
                 posterTargetIsShow = false
-                posterPromptPending = embeddedPoster == null
+                posterPromptPending = !embeddedPosterSaved
                 val refreshError = runCatching { app.repository.rebuildFromFolder(destination) }.exceptionOrNull()
                 importFeedback = if (refreshError == null) {
                     "Library updated" to "“$title” was moved into your movie library. The original was removed after verification."
@@ -165,14 +165,12 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                 val sourceVideo = withContext(Dispatchers.IO) { importer.firstVideoUri(sourceTree) }
                 val embeddedPoster = sourceVideo?.let { withContext(Dispatchers.IO) { extractEmbeddedPoster(context, it) } }
                 val result = withContext(Dispatchers.IO) { importer.addShow(sourceTree) }
-                if (embeddedPoster != null) {
-                    runCatching {
-                        withContext(Dispatchers.IO) { importer.saveShowPoster(result.title, embeddedPoster) }
-                    }
-                }
+                val embeddedPosterSaved = embeddedPoster?.let { bytes ->
+                    runCatching { withContext(Dispatchers.IO) { importer.saveShowPoster(result.title, bytes) } }.isSuccess
+                } ?: false
                 posterTargetTitle = result.title
                 posterTargetIsShow = true
-                posterPromptPending = embeddedPoster == null
+                posterPromptPending = !embeddedPosterSaved
                 val refreshError = runCatching { app.repository.rebuildFromFolder(destination) }.exceptionOrNull()
                 importFeedback = if (refreshError == null) {
                     "Library updated" to "Moved “${result.title}” with ${result.videoCount} video files and ${result.supportFileCount} subtitle or artwork files. Originals were removed after verification."
@@ -205,19 +203,21 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                 val folderText = app.settings.storageFolderUri.first()
                     ?: throw IllegalStateException("Choose your library folder in Settings before adding media.")
                 val destination = Uri.parse(folderText)
-                val embeddedPoster = sources.firstNotNullOfOrNull { uri ->
-                    withContext(Dispatchers.IO) { extractEmbeddedPoster(context, uri) }
+                var embeddedPoster: ByteArray? = null
+                for (uri in sources) {
+                    embeddedPoster = withContext(Dispatchers.IO) { extractEmbeddedPoster(context, uri) }
+                    if (embeddedPoster != null) break
                 }
                 val importer = LibraryMediaImporter(context.contentResolver, destination)
                 val result = withContext(Dispatchers.IO) { importer.addShowFiles(showTitle, sources) }
-                if (embeddedPoster != null) {
+                val embeddedPosterSaved = embeddedPoster?.let { bytes ->
                     runCatching {
-                        withContext(Dispatchers.IO) { importer.saveShowPoster(result.title.substringBefore(" (originals kept:"), embeddedPoster) }
-                    }
-                }
+                        withContext(Dispatchers.IO) { importer.saveShowPoster(result.title.substringBefore(" (originals kept:"), bytes) }
+                    }.isSuccess
+                } ?: false
                 posterTargetTitle = result.title
                 posterTargetIsShow = true
-                posterPromptPending = embeddedPoster == null
+                posterPromptPending = !embeddedPosterSaved
                 val refreshError = runCatching { app.repository.rebuildFromFolder(destination) }.exceptionOrNull()
                 val hasOriginals = result.title.contains("(originals kept:")
                 importFeedback = when {
