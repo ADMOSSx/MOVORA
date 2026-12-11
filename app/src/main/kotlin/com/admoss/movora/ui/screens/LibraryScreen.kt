@@ -83,6 +83,7 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
     var importFeedback by remember { mutableStateOf<Pair<String, String>?>(null) }
     var askPoster by remember { mutableStateOf(false) }
     var posterPromptPending by remember { mutableStateOf(false) }
+    var embeddedPosterAvailable by remember { mutableStateOf(false) }
     var posterTargetTitle by remember { mutableStateOf("") }
     var posterTargetIsShow by remember { mutableStateOf(false) }
     var libraryHeaderVisible by remember { mutableStateOf(true) }
@@ -132,7 +133,8 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                 } ?: false
                 posterTargetTitle = title
                 posterTargetIsShow = false
-                posterPromptPending = !embeddedPosterSaved
+                embeddedPosterAvailable = embeddedPosterSaved
+                posterPromptPending = true
                 val refreshError = runCatching { app.repository.rebuildFromFolder(destination) }.exceptionOrNull()
                 importFeedback = if (refreshError == null) {
                     "Library updated" to "“$title” was moved into your movie library. The original was removed after verification."
@@ -170,7 +172,8 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                 } ?: false
                 posterTargetTitle = result.title
                 posterTargetIsShow = true
-                posterPromptPending = !embeddedPosterSaved
+                embeddedPosterAvailable = embeddedPosterSaved
+                posterPromptPending = true
                 val refreshError = runCatching { app.repository.rebuildFromFolder(destination) }.exceptionOrNull()
                 importFeedback = if (refreshError == null) {
                     "Library updated" to "Moved “${result.title}” with ${result.videoCount} video files and ${result.supportFileCount} subtitle or artwork files. Originals were removed after verification."
@@ -217,7 +220,8 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                 } ?: false
                 posterTargetTitle = result.title
                 posterTargetIsShow = true
-                posterPromptPending = !embeddedPosterSaved
+                embeddedPosterAvailable = embeddedPosterSaved
+                posterPromptPending = true
                 val refreshError = runCatching { app.repository.rebuildFromFolder(destination) }.exceptionOrNull()
                 val hasOriginals = result.title.contains("(originals kept:")
                 importFeedback = when {
@@ -475,6 +479,7 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                             onLongClick = {
                                 posterTargetTitle = show.series.title
                                 posterTargetIsShow = true
+                                embeddedPosterAvailable = false
                                 askPoster = true
                             },
                         )
@@ -570,10 +575,16 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
     if (askPoster) {
         AlertDialog(
             onDismissRequest = { askPoster = false },
-            title = { Text("Add a cover?") },
+            title = { Text("Find the official cover?") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Search for the exact ${if (posterTargetIsShow) "TV show" else "movie"} poster, download the image you like, then return here and choose it. The cover will be saved offline.")
+                    Text(
+                        if (embeddedPosterAvailable) {
+                            "MOVORA saved artwork from the video. Would you like to search for the official ${if (posterTargetIsShow) "TV series" else "movie"} poster and replace it? The image you choose will be saved offline."
+                        } else {
+                            "Would you like to search for the official ${if (posterTargetIsShow) "TV series" else "movie"} poster? Download the image you like, then return here and choose it. The cover will be saved offline."
+                        },
+                    )
                     Button(
                         onClick = {
                             val kind = if (posterTargetIsShow) "TV series poster" else "official movie poster"
@@ -590,11 +601,11 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                         },
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text("Search Bing Images") }
-                    Button(onClick = { posterImagePicker.launch(arrayOf("image/*")) }, modifier = Modifier.fillMaxWidth()) { Text("Choose downloaded cover") }
+                    Button(onClick = { askPoster = false; posterImagePicker.launch(arrayOf("image/*")) }, modifier = Modifier.fillMaxWidth()) { Text("Choose downloaded cover") }
                     Text("Download the poster in your browser first, then return and choose it from Downloads.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
-            confirmButton = { TextButton(onClick = { askPoster = false }) { Text("Close") } },
+            confirmButton = { TextButton(onClick = { askPoster = false; posterPromptPending = false }) { Text("Not now") } },
         )
     }
 
@@ -608,6 +619,6 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
     }
 
     actionsFor?.let { item ->
-        ItemActionsDialog(app, nav, item, onChangePoster = { posterTargetTitle = item.title; posterTargetIsShow = false; actionsFor = null; askPoster = true }, onDismiss = { actionsFor = null })
+        ItemActionsDialog(app, nav, item, onChangePoster = { posterTargetTitle = item.title; posterTargetIsShow = false; embeddedPosterAvailable = false; actionsFor = null; askPoster = true }, onDismiss = { actionsFor = null })
     }
 }
