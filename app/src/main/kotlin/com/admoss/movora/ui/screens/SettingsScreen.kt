@@ -49,8 +49,6 @@ fun SettingsScreen(app: MovoraApp, nav: NavController) {
     val mode by settings.storageMode.collectAsStateWithLifecycle(null)
     val streams by settings.streamCount.collectAsStateWithLifecycle(TransferSettings.DEFAULT_STREAMS)
     val chunk by settings.chunkSizeBytes.collectAsStateWithLifecycle(TransferSettings.DEFAULT_CHUNK_BYTES)
-    val tmdbToken by settings.tmdbAccessToken.collectAsStateWithLifecycle(null)
-    var tmdbTokenInput by remember(tmdbToken) { mutableStateOf(tmdbToken.orEmpty()) }
     var streamSlider by remember(streams) { mutableFloatStateOf(streams.toFloat()) }
     var scanning by remember { mutableStateOf(false) }
 
@@ -112,28 +110,10 @@ fun SettingsScreen(app: MovoraApp, nav: NavController) {
             }
         }
 
-        Section("Movie & show artwork") {
-            Text("Connect TMDB to search official movie and TV posters. Your access token stays in this app's private settings and is never committed to GitHub.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            OutlinedTextField(
-                value = tmdbTokenInput,
-                onValueChange = { tmdbTokenInput = it },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                label = { Text("TMDB Read Access Token") },
-                placeholder = { Text("Paste your TMDB API Read Access Token") },
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = { scope.launch { settings.setTmdbAccessToken(tmdbTokenInput) } }, enabled = tmdbTokenInput.isNotBlank()) { Text("Save token") }
-                TextButton(onClick = { tmdbTokenInput = ""; scope.launch { settings.setTmdbAccessToken(null) } }) { Text("Remove") }
-            }
-            TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.themoviedb.org/settings/api"))) }) { Text("Get a free TMDB API token") }
-        }
-
         Section("About") {
             Text("MOVORA 0.1.0 (debug build)", style = MaterialTheme.typography.titleMedium)
             Text("YOUR MEDIA. YOUR WORLD.", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             Text("Developer: ADMOSS", style = MaterialTheme.typography.bodyMedium)
-            Text("This product uses the TMDB API but is not endorsed or certified by TMDB.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             OutlinedButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/ADMOSSx"))) }) { Text("github.com/ADMOSSx") }
         }
     }
