@@ -162,7 +162,7 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                 }
                 posterTargetTitle = result.title
                 posterTargetIsShow = true
-                askPoster = true
+                posterPromptPending = true
                 val refreshError = runCatching { app.repository.rebuildFromFolder(destination) }.exceptionOrNull()
                 importFeedback = if (refreshError == null) {
                     "Library updated" to "Moved “${result.title}” with ${result.videoCount} video files and ${result.supportFileCount} subtitle or artwork files. Originals were removed after verification."
@@ -200,7 +200,7 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                 }
                 posterTargetTitle = result.title
                 posterTargetIsShow = true
-                askPoster = true
+                posterPromptPending = true
                 val refreshError = runCatching { app.repository.rebuildFromFolder(destination) }.exceptionOrNull()
                 val hasOriginals = result.title.contains("(originals kept:")
                 importFeedback = when {
