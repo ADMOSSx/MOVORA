@@ -21,7 +21,7 @@ import kotlinx.coroutines.launch
 
 /** What can be done with one movie or episode: play, favorite, add to a collection, share. */
 @Composable
-fun ItemActionsDialog(app: MovoraApp, nav: NavController, item: MediaItemEntity, onDismiss: () -> Unit) {
+fun ItemActionsDialog(app: MovoraApp, nav: NavController, item: MediaItemEntity, onChangePoster: () -> Unit = {}, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     val favoriteIds by app.repository.favoriteIds().collectAsStateWithLifecycle(emptyList())
     val isFavorite = item.id in favoriteIds
@@ -41,6 +41,7 @@ fun ItemActionsDialog(app: MovoraApp, nav: NavController, item: MediaItemEntity,
                 TextButton(onClick = { scope.launch { app.repository.setFavorite(item.id, !isFavorite) }; onDismiss() }) {
                     Text(if (isFavorite) "Remove from favorites" else "Add to favorites")
                 }
+                TextButton(onClick = { onChangePoster() }) { Text("Change cover…") }
                 TextButton(onClick = { picking = true }) { Text("Add to collection…") }
                 TextButton(onClick = {
                     val route = if (item.type == MediaType.EPISODE && item.seriesId != null) Routes.shareSeries(item.seriesId!!) else Routes.shareMovie(item.id)
