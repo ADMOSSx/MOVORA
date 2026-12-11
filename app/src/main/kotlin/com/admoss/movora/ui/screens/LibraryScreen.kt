@@ -1,38 +1,60 @@
 package com.admoss.movora.ui.screens
 
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.admoss.movora.MovoraApp
@@ -40,14 +62,90 @@ import com.admoss.movora.data.entities.MediaItemEntity
 import com.admoss.movora.navigation.Routes
 import com.admoss.movora.ui.components.EmptyState
 import com.admoss.movora.ui.components.PosterCard
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun LibraryScreen(app: MovoraApp, nav: NavController) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var showsTab by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var actionsFor by remember { mutableStateOf<MediaItemEntity?>(null) }
+    var addDialogOpen by remember { mutableStateOf(false) }
+    var importing by remember { mutableStateOf(false) }
+    var importMessage by remember { mutableStateOf<String?>(null) }
+
     val movies by app.repository.movies().collectAsStateWithLifecycle(emptyList())
     val shows by app.repository.shows().collectAsStateWithLifecycle(emptyList())
+
+    fun importMovie(source: Uri) {
+        if (importing) return
+        scope.launch {
+            importing = true
+            try {
+                val folderText = app.settings.storageFolderUri.first()
+                    ?: throw IllegalStateException("Choose your library folder in Settings before adding media.")
+                val destination = Uri.parse(folderText)
+                val title = withContext(Dispatchers.IO) {
+                    LibraryMediaImporter(context.contentResolver, destination).addMovie(source)
+                }
+                val refreshError = runCatching { app.repository.rebuildFromFolder(destination) }.exceptionOrNull()
+                importMessage = if (refreshError == null) {
+                    "“$title” was added to your movie library."
+                } else {
+                    "“$title” was copied into your library, but the list could not refresh. Use Rescan in Settings."
+                }
+            } catch (error: Exception) {
+                importMessage = error.message?.takeIf { it.isNotBlank() } ?: "MOVORA could not add this movie."
+            } finally {
+                importing = false
+            }
+        }
+    }
+
+    fun importShow(sourceTree: Uri) {
+        if (importing) return
+        scope.launch {
+            importing = true
+            val readPermission = Intent.FLAG_GRANT_READ_URI_PERMISSION
+            var persistedPermission = false
+            try {
+                runCatching {
+                    context.contentResolver.takePersistableUriPermission(sourceTree, readPermission)
+                    persistedPermission = true
+                }
+                val folderText = app.settings.storageFolderUri.first()
+                    ?: throw IllegalStateException("Choose your library folder in Settings before adding media.")
+                val destination = Uri.parse(folderText)
+                val result = withContext(Dispatchers.IO) {
+                    LibraryMediaImporter(context.contentResolver, destination).addShow(sourceTree)
+                }
+                val refreshError = runCatching { app.repository.rebuildFromFolder(destination) }.exceptionOrNull()
+                importMessage = if (refreshError == null) {
+                    "Added “${result.title}” with ${result.videoCount} video files and ${result.supportFileCount} subtitle or artwork files."
+                } else {
+                    "“${result.title}” was copied, but the list could not refresh. Use Rescan in Settings."
+                }
+            } catch (error: Exception) {
+                importMessage = error.message?.takeIf { it.isNotBlank() } ?: "MOVORA could not add this show."
+            } finally {
+                if (persistedPermission) {
+                    runCatching { context.contentResolver.releasePersistableUriPermission(sourceTree, readPermission) }
+                }
+                importing = false
+            }
+        }
+    }
+
+    val moviePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) importMovie(uri)
+    }
+    val showPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) importShow(uri)
+    }
 
     val movieCount = movies.size
     val showCount = shows.size
@@ -55,38 +153,65 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
     val normalizedQuery = query.trim()
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        Column(
-            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
+        Row(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
                     "YOUR COLLECTION",
                     color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelLarge,
+                    letterSpacing = 1.4.sp,
                 )
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                ) {
-                    Text(
-                        "$totalCount ITEMS",
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.labelLarge,
-                    )
+                Text(
+                    "Library",
+                    style = MaterialTheme.typography.headlineLarge,
+                    maxLines = 1,
+                )
+                Text(
+                    "$movieCount movies · $showCount shows · $totalCount items",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Button(
+                onClick = { addDialogOpen = true },
+                enabled = !importing,
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            ) {
+                if (importing) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                } else {
+                    Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(19.dp))
+                }
+                Spacer(Modifier.width(7.dp))
+                Text(if (importing) "Adding…" else "Add media")
+            }
+        }
+
+        Surface(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
+            shape = RoundedCornerShape(22.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            tonalElevation = 1.dp,
+        ) {
+            Row(
+                Modifier.padding(horizontal = 16.dp, vertical = 13.dp),
+                horizontalArrangement = Arrangement.spacedBy(18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("YOUR MEDIA, IN ONE PLACE", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Pick up where you left off.", style = MaterialTheme.typography.titleMedium)
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(totalCount.toString(), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
+                    Text("items", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Text("Library", style = MaterialTheme.typography.headlineLarge)
-            Text(
-                "$movieCount movies · $showCount shows",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
 
         OutlinedTextField(
@@ -109,7 +234,7 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                 unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
                 focusedBorderColor = MaterialTheme.colorScheme.primary,
             ),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
         )
 
         Row(
@@ -119,22 +244,24 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
             FilterChip(
                 selected = !showsTab,
                 onClick = { showsTab = false },
-                label = { Text("Movies  $movieCount") },
+                label = { Text("Movies  $movieCount", fontWeight = FontWeight.SemiBold) },
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                     selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 ),
                 modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(14.dp),
             )
             FilterChip(
                 selected = showsTab,
                 onClick = { showsTab = true },
-                label = { Text("Shows  $showCount") },
+                label = { Text("Shows  $showCount", fontWeight = FontWeight.SemiBold) },
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                     selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 ),
                 modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(14.dp),
             )
         }
 
@@ -144,19 +271,23 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     EmptyState(
                         if (normalizedQuery.isEmpty()) "No movies yet" else "No matching movies",
-                        if (normalizedQuery.isEmpty()) {
-                            "Movies in your library folder will appear here."
-                        } else {
-                            "Try another title or clear your search."
-                        },
-                    )
+                        if (normalizedQuery.isEmpty()) "Add a movie from your device to start your collection."
+                        else "Try another title or clear your search.",
+                    ) {
+                        Button(onClick = { addDialogOpen = true }, enabled = !importing) {
+                            Icon(Icons.Filled.Add, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Add movie")
+                        }
+                    }
                 }
             } else {
                 Text(
                     if (normalizedQuery.isEmpty()) "YOUR MOVIES" else "${list.size} RESULTS",
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 2.dp),
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 17.dp, bottom = 2.dp),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    letterSpacing = 1.1.sp,
                 )
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(132.dp),
@@ -182,19 +313,23 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     EmptyState(
                         if (normalizedQuery.isEmpty()) "No shows yet" else "No matching shows",
-                        if (normalizedQuery.isEmpty()) {
-                            "Series are grouped automatically from season and episode names."
-                        } else {
-                            "Try another title or clear your search."
-                        },
-                    )
+                        if (normalizedQuery.isEmpty()) "Add a show folder with its seasons and episodes."
+                        else "Try another title or clear your search.",
+                    ) {
+                        Button(onClick = { addDialogOpen = true }, enabled = !importing) {
+                            Icon(Icons.Filled.Add, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Add show")
+                        }
+                    }
                 }
             } else {
                 Text(
                     if (normalizedQuery.isEmpty()) "YOUR SHOWS" else "${list.size} RESULTS",
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 2.dp),
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 17.dp, bottom = 2.dp),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    letterSpacing = 1.1.sp,
                 )
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(132.dp),
@@ -217,6 +352,57 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                 }
             }
         }
+    }
+
+    if (addDialogOpen) {
+        AlertDialog(
+            onDismissRequest = { addDialogOpen = false },
+            title = { Text("Add to MOVORA") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Choose what you want to add to your library.")
+                    Button(
+                        onClick = {
+                            addDialogOpen = false
+                            moviePicker.launch(arrayOf("video/*"))
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(Icons.Filled.Add, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Add a movie")
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            addDialogOpen = false
+                            showPicker.launch(null)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(Icons.Filled.Add, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Add a show folder")
+                    }
+                    Text(
+                        "For a show, choose one folder containing its episodes. MOVORA keeps season folders, subtitles and poster images.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { addDialogOpen = false }) { Text("Close") }
+            },
+        )
+    }
+
+    importMessage?.let { message ->
+        AlertDialog(
+            onDismissRequest = { importMessage = null },
+            title = { Text(if (message.startsWith("Could not") || message.startsWith("Choose") || message.startsWith("No supported")) "Could not add media" else "Library updated") },
+            text = { Text(message) },
+            confirmButton = { TextButton(onClick = { importMessage = null }) { Text("Done") } },
+        )
     }
 
     actionsFor?.let { item ->
