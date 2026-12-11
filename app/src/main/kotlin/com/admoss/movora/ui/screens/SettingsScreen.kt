@@ -14,6 +14,8 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,6 +49,8 @@ fun SettingsScreen(app: MovoraApp, nav: NavController) {
     val mode by settings.storageMode.collectAsStateWithLifecycle(null)
     val streams by settings.streamCount.collectAsStateWithLifecycle(TransferSettings.DEFAULT_STREAMS)
     val chunk by settings.chunkSizeBytes.collectAsStateWithLifecycle(TransferSettings.DEFAULT_CHUNK_BYTES)
+    val tmdbToken by settings.tmdbAccessToken.collectAsStateWithLifecycle(null)
+    var tmdbTokenInput by remember(tmdbToken) { mutableStateOf(tmdbToken.orEmpty()) }
     var streamSlider by remember(streams) { mutableFloatStateOf(streams.toFloat()) }
     var scanning by remember { mutableStateOf(false) }
 
@@ -106,6 +110,23 @@ fun SettingsScreen(app: MovoraApp, nav: NavController) {
                 OutlinedButton(onClick = { nav.navigate(Routes.DIAGNOSTICS) }) { Text("Sharing diagnostics") }
                 OutlinedButton(onClick = { nav.navigate(Routes.BENCHMARK) }) { Text("Benchmark") }
             }
+        }
+
+        Section("Movie & show artwork") {
+            Text("Connect TMDB to search official movie and TV posters. Your access token stays in this app's private settings and is never committed to GitHub.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            OutlinedTextField(
+                value = tmdbTokenInput,
+                onValueChange = { tmdbTokenInput = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("TMDB Read Access Token") },
+                placeholder = { Text("Paste your TMDB API Read Access Token") },
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(onClick = { scope.launch { settings.setTmdbAccessToken(tmdbTokenInput) } }, enabled = tmdbTokenInput.isNotBlank()) { Text("Save token") }
+                TextButton(onClick = { tmdbTokenInput = ""; scope.launch { settings.setTmdbAccessToken(null) } }) { Text("Remove") }
+            }
+            TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.themoviedb.org/settings/api"))) }) { Text("Get a free TMDB API token") }
         }
 
         Section("About") {
