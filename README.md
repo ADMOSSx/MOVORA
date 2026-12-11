@@ -1,172 +1,172 @@
-# MOVORA
+<div align="center">
 
-**YOUR MEDIA. YOUR WORLD.** — Developer: **ADMOSS** · https://github.com/ADMOSSx
+<img src="docs/assets/movora-banner.svg" alt="MOVORA — Your Media. Your World." width="100%"/>
 
-MOVORA is an Android app for your own movies and series: a cinematic library, a Media3 video player, and direct
-phone-to-phone sharing that sends a whole series and delivers it to the other phone **already organized**: seasons, episodes, posters and
-subtitles in the right place. Sharing uses a private Wi-Fi hotspot between the two phones. No internet, no router, no cloud.
+<br/>
 
-> ## Status: written, not yet built or run on a phone
-> This repository was produced without an Android SDK, so **the Android app has never been compiled or run**, by anyone.
-> What *was* run for real: the 350+ unit tests of the pure-Kotlin `:core` module (parsing, manifest, chunking, hashing, TLS 1.3 pinning,
-> resume, safe finalization, and the whole transfer engine over real TLS sockets), and the CI/manifest scripts.
-> Everything that touches Android (screens, hotspot, camera, storage access, foreground service, player, database) is
-> **untested**. Expect to fix compile errors in the first CI run and device-specific problems afterwards. See
-> [Known limitations](#known-limitations) and the [first-run checklist](#first-run-checklist).
+[![Android CI](https://github.com/ADMOSSx/MOVORA/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/ADMOSSx/MOVORA/actions/workflows/android.yml)
+[![Android](https://img.shields.io/badge/Platform-Android-3DDC84?logo=android&logoColor=white)](https://www.android.com/)
+[![Kotlin](https://img.shields.io/badge/Built%20with-Kotlin-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
+[![Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
 
-## Get the APK (GitHub Actions)
+### YOUR MEDIA. YOUR WORLD.
 
-1. Create an empty repository, for example `https://github.com/ADMOSSx/MOVORA`.
-2. From this folder (it is already a git repository on branch `main`):
-   ```bash
-   git remote add origin https://github.com/ADMOSSx/MOVORA.git
-   git push -u origin main
-   ```
-3. Open the repository's **Actions** tab → **Android CI**. A push to `main` starts it; you can also press *Run workflow*.
-4. When it finishes, open the run and download the artifact **movora-debug-apk**. Unzip it and install `app-debug.apk` on a phone
-   (allow "install unknown apps" for your browser or file manager).
+**Your movies. Your shows. Your library. One place.**
 
-The workflow installs the Android platform and build tools itself, runs the core tests, checks the merged manifest's permissions,
-runs lint, builds the debug APK and uploads it. **If it fails, the failing step names the problem**; the most likely first
-failures are listed under [If the first build fails](#if-the-first-build-fails).
+A personal Android media library built around a simple idea: your collection should stay yours — organized, portable, and ready to enjoy.
 
-## Build it yourself (optional)
+[Get MOVORA](#get-movora) · [Explore features](#-made-for-your-collection) · [How sharing works](#-how-sharing-works) · [Report a bug](https://github.com/ADMOSSx/MOVORA/issues)
 
-Requirements: JDK 17, and the Android SDK with build-tools 36.0.0 and the platform named in `app/build.gradle.kts` (API 37.1).
-```bash
-./gradlew :core:test           # the pure-Kotlin tests
-./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
+</div>
+
+---
+
+## ✦ The MOVORA experience
+
+MOVORA brings your personal movie and TV collection into one library, with a built-in player and direct phone-to-phone sharing.
+
+It is designed to preserve the way your media is organized. Share a whole show, a season, or selected episodes — and keep the folder structure, episode order, subtitles, and available artwork together.
+
+## ✦ Made for your collection
+
+| | Feature | What it brings |
+|:--:|---|---|
+| 🎬 | **Personal library** | Browse your own movies and shows from a folder you choose. |
+| 📂 | **Organized shows** | Keep series, seasons, episodes, and supporting files together. |
+| ▶️ | **Built-in player** | Play your media with Android Media3. |
+| ⚡ | **Direct sharing** | Transfer media between nearby Android phones without cloud storage or a router. |
+| 🖼️ | **Offline-first covers** | Extract embedded artwork or choose an image and save it with your library. |
+
+## ✦ Your posters. No API keys. No subscriptions.
+
+MOVORA does not require a TMDB account, poster API key, paid API, or a MOVORA server to add artwork.
+
+<div align="center">
+
+| 01 · EXTRACT | 02 · SEARCH | 03 · SAVE |
+|:---:|:---:|:---:|
+| <img src="https://img.shields.io/badge/Embedded%20cover-Check-7F52FF?style=for-the-badge" alt="Check embedded cover"/> | <img src="https://img.shields.io/badge/Web%20images-Optional-168B9A?style=for-the-badge" alt="Optional web search"/> | <img src="https://img.shields.io/badge/Your%20library-Offline-238636?style=for-the-badge" alt="Saved offline"/> |
+| MOVORA checks the video for artwork. | If none is found, search by title. | Pick an image and keep it locally. |
+
+</div>
+
+1. **Try the video first.** MOVORA checks whether the imported video already contains embedded artwork.
+2. **Search if needed.** If no cover is found, open an image search for the movie or show title.
+3. **Choose your image.** Download the image you want, then select it from your device.
+4. **Keep it offline.** MOVORA saves the cover in your library folder, so it remains available without an internet connection.
+
+You stay in control of which image gets saved. Web image search requires an internet connection; embedded and manually saved covers do not.
+
+## ✦ How sharing works
+
+MOVORA is designed for direct phone-to-phone transfers. No cloud upload, account, or home router is part of the sharing flow.
+
+```mermaid
+flowchart LR
+    A["📱 Sender"] --> B["Choose movie / show"]
+    B --> C["Create secure pairing"]
+    C --> D["Scan QR or enter code"]
+    D --> E["📲 Receiver joins"]
+    E --> F["Verified direct transfer"]
+    F --> G["Organized library"]
 ```
 
-## How sharing works
+**On the sender**
+- Choose an entire show, one season, selected episodes, a movie, or a collection.
+- MOVORA prepares the transfer and displays a pairing QR code.
 
-**Sender:** open a series, movie or collection → **Share** → choose *Entire series*, *One season* or *Selected episodes* → MOVORA
-prepares the files (computes hashes; cached for next time), starts a private hotspot and shows a QR code.
-**Receiver:** **Share → Receive** → scan the code → accept the system's one-tap prompt to join the other phone's temporary network.
-The phones connect directly and the transfer starts. The receiver's library fills in with the same seasons and episode order,
-posters and subtitles, and each episode becomes playable once its file has been verified.
+**On the receiver**
+- Open Receive and scan the QR code (or enter the pairing text).
+- Accept the Android network-join prompt.
+- Receive the files into the chosen library folder.
 
-Under the hood: the manifest (series → seasons → episodes, with every file's size and SHA-256) is sent first; files then travel as
-4 MiB chunks (tunable) over several parallel TLS 1.3 connections; every chunk is checked against its hash before it is written
-and recorded as complete only after it is flushed to storage; each finished file is checked again end to end and then
-renamed into place. **Files are sent exactly as they are: no compression, no re-encoding, no quality loss.**
+### Security is part of the design
 
-**Interrupted transfers resume.** Received progress is saved in your library folder. Scan a new QR code (the receiver) or share
-the same selection again (the sender) and only the missing chunks are sent. Sender-side resume after the app was killed needs the
-same selection shared again.
+- **TLS 1.3** encrypted connections with a per-session certificate fingerprint.
+- **One-time pairing token** carried inside the encrypted connection.
+- **SHA-256 verification** for chunks and completed files.
+- **Resume support** for interrupted transfers by pairing again.
+- **Original quality:** files are transferred as-is, with no re-encoding.
 
-## Security model
+## ✦ Get MOVORA
 
-- **TLS 1.3 only**, with an ephemeral per-session certificate. The QR code carries the SHA-256 of its public key and the receiver
-  accepts *only* that key (certificate dates are deliberately ignored because phone clocks differ).
-- A **one-time 128-bit token** from the QR code is sent inside the TLS channel; it works once, and three wrong tries lock the sender.
-- The hotspot itself is WPA2/WPA3 protected. Nothing leaves the two phones: no accounts, no analytics, no servers.
-- **The QR code is a bearer secret** while it is shown: whoever can read it can pair. It is shown only while waiting and is
-  invalidated by the first successful connection.
-- The receiver treats the sender as untrusted: file paths are validated (no `..`, no absolute or hidden paths), names are
-  sanitized, sizes are checked against free space, and a chunk that fails its hash is never written.
-- There is no unencrypted "fast mode". TLS costs some processor time; on slow phones this may reduce speed.
+Download a debug APK from GitHub Actions:
 
-**If the camera cannot scan:** the Send screen can show the **full pairing text** (a long code, about 200 characters, shown in
-groups of four) to type on the other phone. It is long because it has to carry the certificate pin and the one-time token; a short
-code could not authenticate the sender.
+1. Open [**Android CI**](https://github.com/ADMOSSx/MOVORA/actions/workflows/android.yml).
+2. Select the latest successful run.
+3. Scroll to **Artifacts** and download `movora-debug-apk`.
+4. Extract the ZIP and install `app-debug.apk` on your Android phone. You may need to allow your browser or file manager to install apps.
 
-## Your library folder
+> Debug builds are for testing. Only install APKs from a repository and workflow you trust.
 
-On first run you choose a folder. MOVORA reads your videos from it and saves received media in `MOVORA/` inside it, so **received
-media survives uninstalling MOVORA**. Each series folder has a `.movora/series.json` file; choosing the same folder after a
-reinstall rebuilds the library exactly (seasons, episode numbers, titles). Partial downloads and resume data live in
-`MOVORA/.movora/`.
+## ✦ Build from source
 
-MOVORA tests the folder when you choose it:
-- **Fast mode:** the folder supports writing in place and renaming, so received files are written straight into it.
-- **Compatible mode:** otherwise files are received into app storage and copied in after verification (one extra copy per file).
-- A folder that cannot create and delete files is rejected.
+**Requirements**
+- JDK 17
+- Android SDK and the platform/build-tools versions configured by the project
 
-## Permissions
+```bash
+# Run the pure Kotlin unit tests
+./gradlew :core:test
 
-| Permission | Why |
+# Build the debug APK
+./gradlew assembleDebug
+```
+
+Your APK will be generated here:
+
+```
+app/build/outputs/apk/debug/app-debug.apk
+```
+
+## ✦ Under the hood
+
+| Module | Responsibility |
 |---|---|
-| `NEARBY_WIFI_DEVICES` (Android 13+) / `ACCESS_FINE_LOCATION` (Android 12 and older) | Start the private hotspot. MOVORA derives no location from Wi-Fi. |
-| `CHANGE_WIFI_STATE`, `ACCESS_WIFI_STATE`, `CHANGE_NETWORK_STATE`, `ACCESS_NETWORK_STATE`, `INTERNET` | Start the hotspot, join the sender's network, open local sockets (no internet is used). |
-| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CONNECTED_DEVICE` | Keep a transfer running with a notification. |
-| `POST_NOTIFICATIONS` | Show that notification (optional; transfers run without it). |
-| `CAMERA` | Scan the QR code. |
-| `WAKE_LOCK` | Keep the processor awake during a transfer. |
+| `:app` | Compose UI and navigation |
+| `:core` | Parsing, transfer protocol, hashing, TLS pinning, resume logic, and validation |
+| `:data` | Room database, DataStore, and Android storage access |
+| `:library` | Library scanning, organization, and sidecar metadata |
+| `:player` | Media3 playback |
+| `:sharing` | Hotspot, network joining, foreground transfer service, and coordination |
 
-No storage permissions are requested; the library folder is accessed through Android's folder picker. CI fails if the merged
-manifest lacks one of these or gains a storage, background-location, battery-optimization or `dataSync` permission.
+<div align="center">
 
-## Speed
+**Kotlin** · **Jetpack Compose** · **Material 3** · **Media3** · **Room** · **DataStore** · **CameraX**
 
-**No speed is promised.** Transfer speed depends on both phones, the Wi-Fi band the hotspot gets, the storage, and the encryption work.
-MOVORA shows only measured speed during a transfer (the time left is labelled as an estimate). **Settings → Benchmark** measures
-storage write/read and TLS 1.3 speed on one phone, and logs every completed transfer's measured speed so you can compare
-settings and export a CSV. Defaults (2 streams, 4 MiB chunks) are starting points; record results in
-[`docs/benchmarks/TEMPLATE.md`](docs/benchmarks/TEMPLATE.md) and change defaults only from them.
+</div>
 
-## First-run checklist
+## ✦ Project status
 
-Do these on real phones, in this order, and report what fails:
-1. CI builds and the APK installs. (Fix compile errors if any; see below.)
-2. Choose a library folder: does it say Fast or Compatible mode? Does the library show your videos?
-3. Settings → Sharing diagnostics on both phones: copy the report.
-4. Play a video: subtitles, audio tracks, speed, resume, next episode.
-5. Share a small series phone to phone; check season/episode order, posters, subtitles, then play on the receiver.
-6. Turn the receiver's Wi-Fi off mid-transfer, reconnect and scan again: it should resume, not restart.
-7. Settings → Benchmark: storage and encryption tests; send the test file with different stream/chunk settings.
-8. Uninstall and reinstall MOVORA, choose the same folder: the received series should reappear unchanged.
+MOVORA is under active development. The Android CI workflow builds the debug APK and runs automated checks. Real-device testing is still important — especially for hotspot compatibility, long transfers, storage providers, and playback across different phones.
 
-## If the first build fails
+If something breaks, please [open an issue](https://github.com/ADMOSSx/MOVORA/issues) and include:
+- Your Android version and phone model.
+- The steps that caused the problem.
+- The relevant error or CI log (remove personal information first).
 
-- **"No android-37 platform found"** (SDK step): use the documented fallback. In `gradle/libs.versions.toml` set
-  `composeBom = "2026.04.01"`, and in `app`, `data`, `library`, `player` and `sharing` `build.gradle.kts` change the `compileSdk` block to
-  `compileSdk { version = release(36) }`.
-- **`kspDebugKotlin` fails** (Room with AGP 9 built-in Kotlin): add `android.disallowKotlinSourceSets=false` to `gradle.properties`
-  (reported by a third-party project; not verified here).
-- **"Could not resolve …"**: three versions in `gradle/libs.versions.toml` are marked `[unverified]` (coroutines, JUnit, ZXing).
-- **Lint or compile errors in Compose/Media3/Material3 code:** the UI and platform code was written from API knowledge without a
-  compiler; expect a handful of small mismatches.
-- Per-module lint has `MissingPermission` and `NotificationPermission` switched off, because per-module lint cannot see the app manifest;
-  permissions are checked by `scripts/check_manifest.py` instead.
+## ✦ Roadmap
 
-## Known limitations
+- [x] Personal media library foundation
+- [x] Organized show import
+- [x] Offline poster selection workflow
+- [x] Android CI debug APK workflow
+- [ ] Broader real-device sharing tests
+- [ ] More playback and library polish
 
-1. **Nothing Android-specific has been compiled or run** until the first CI build; hotspot, join, SAF probe, foreground service, camera and player are untested until real-device testing.
-2. Hotspot sharing depends on the phone: some devices, carriers or work profiles block local-only hotspots, and some phones drop their own Wi-Fi while it runs. There is **no router fallback**.
-3. Speed is device-, band- and storage-dependent and TLS adds processor cost. No speed is promised.
-4. Compatible mode costs an extra copy per file; fast mode needs a folder provider that supports random writes **and** rename.
-5. The foreground service uses type `connectedDevice`, which has no documented time limit today but is not documented for file sharing either; it must be proven on real Android 14/15/16 phones. OEM battery managers may still stop it.
-6. A QR code is a bearer secret for the short time it is shown. The camera-less fallback is the long pairing text, not a short code.
-7. Compose 1.13 needs `compileSdk 37.1`; the documented fallback is above.
-8. AGP 9's built-in Kotlin with KSP/Room must be confirmed in the first build.
-9. Posters and metadata are offline-only: posters come from images beside the videos or a frame from the video; titles and episode names come from file names or from a received series' sidecar. Movies carry no metadata beyond the file name.
-10. Sender-side resume after the app was killed requires sharing the same selection again. The sender's progress after a resume counts only bytes sent that session.
-11. A re-received file that already exists in the library gets a numbered name instead of being detected as a duplicate.
-12. Free space of the chosen folder is best-effort; if the platform does not report it, MOVORA assumes there is enough.
-13. The player has no picture-in-picture, casting or external audio tracks; some containers (AVI, WMV) may not play.
-14. If a storage provider *renames files to a different name* and the app crashes exactly between the rename and recording it, that one file is left behind and reported, never deleted.
+## ✦ About
 
-## Project layout
+<div align="center">
 
-| Module | What it is | Tested here |
-|---|---|---|
-| `:core` | Pure Kotlin/JVM rules: name parsing, manifest and validation, chunking, hashing, TLS 1.3 pinning, token gate, resume journals, safe finalization, the transfer engine, share planning, benchmark and diagnostics logic | Yes (JVM, including real TLS sockets) |
-| `:data` | Room database, DataStore settings, Storage Access Framework layer and folder probe | No |
-| `:library` | Folder scanner, sidecars, library repository | No |
-| `:player` | Media3 player controller | No |
-| `:sharing` | Hotspot, network join, foreground service, transfer coordinator, diagnostics | No |
-| `:app` | Compose UI and navigation | No |
+**MOVORA**  
+*YOUR MEDIA. YOUR WORLD.*
 
-Design and plan: [`docs/superpowers/specs/2026-11-29-movora-design.md`](docs/superpowers/specs/2026-11-29-movora-design.md),
-[`docs/superpowers/plans/2026-11-29-movora-implementation.md`](docs/superpowers/plans/2026-11-29-movora-implementation.md).
+Created by **ADMOSS**
 
-## Versions
+[GitHub Profile](https://github.com/ADMOSSx) · [Source Code](https://github.com/ADMOSSx/MOVORA) · [Issues](https://github.com/ADMOSSx/MOVORA/issues)
 
-AGP 9.5.1, Gradle 9.6.0, JDK 17, Kotlin 2.4.10, KSP 2.3.10, Compose BOM 2026.11.01, Media3 1.10.0, Room 2.8.5, DataStore 1.2.1,
-CameraX 1.7.0, BouncyCastle 1.86, `minSdk 29`, `targetSdk 36`, `compileSdk 37.1`. Marked `[verified]` or `[unverified]` in
-`gradle/libs.versions.toml`.
+</div>
 
 ## License
 
-No license file has been added yet. Until ADMOSS chooses one, all rights are reserved.
+No license has been selected yet. Until a license is added, all rights are reserved.
