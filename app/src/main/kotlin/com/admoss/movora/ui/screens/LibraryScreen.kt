@@ -237,7 +237,7 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
         if (uris.isNotEmpty()) importShowFiles(newShowName, uris)
     }
 
-    val posterImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+    val posterImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             scope.launch {
                 try {
@@ -472,6 +472,11 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                             first?.documentUri,
                             subtitle = "${show.seasons.size} season${if (show.seasons.size == 1) "" else "s"} · $episodes episodes",
                             onClick = { nav.navigate(Routes.series(show.series.id)) },
+                            onLongClick = {
+                                posterTargetTitle = show.series.title
+                                posterTargetIsShow = true
+                                askPoster = true
+                            },
                         )
                     }
                 }
@@ -568,25 +573,28 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
             title = { Text("Add a cover?") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("MOVORA checks the video for an embedded cover first. You can search the web or choose an image saved on your device.")
+                    Text("Search for the exact ${if (posterTargetIsShow) "TV show" else "movie"} poster, download the image you like, then return here and choose it. The cover will be saved offline.")
                     Button(
                         onClick = {
-                            askPoster = false
-                            val searchUrl = "https://www.google.com/search?tbm=isch&q=" + Uri.encode(posterTargetTitle.substringBefore(" (originals kept:"))
+                            val kind = if (posterTargetIsShow) "TV series poster" else "official movie poster"
+                            val searchUrl = "https://www.google.com/search?tbm=isch&q=" + Uri.encode("\"${posterTargetTitle.substringBefore(" (originals kept:")}\" $kind")
                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(searchUrl)))
                         },
                         modifier = Modifier.fillMaxWidth(),
-                    ) { Text("Search images on the web") }
+                    ) { Text("Search Google Images") }
                     OutlinedButton(
                         onClick = {
-                            askPoster = false
-                            posterImagePicker.launch("image/*")
+                            val kind = if (posterTargetIsShow) "TV show poster" else "movie poster"
+                            val searchUrl = "https://www.bing.com/images/search?q=" + Uri.encode("\"${posterTargetTitle.substringBefore(" (originals kept:")}\" $kind")
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(searchUrl)))
                         },
                         modifier = Modifier.fillMaxWidth(),
-                    ) { Text("Choose image from device") }
+                    ) { Text("Search Bing Images") }
+                    Button(onClick = { posterImagePicker.launch(arrayOf("image/*")) }, modifier = Modifier.fillMaxWidth()) { Text("Choose downloaded cover") }
+                    Text("Download the poster in your browser first, then return and choose it from Downloads.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
-            confirmButton = { TextButton(onClick = { askPoster = false }) { Text("Skip") } },
+            confirmButton = { TextButton(onClick = { askPoster = false }) { Text("Close") } },
         )
     }
 
@@ -600,6 +608,6 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
     }
 
     actionsFor?.let { item ->
-        ItemActionsDialog(app, nav, item) { actionsFor = null }
+        ItemActionsDialog(app, nav, item, onChangePoster = { posterTargetTitle = item.title; posterTargetIsShow = false; actionsFor = null; askPoster = true }, onDismiss = { actionsFor = null })
     }
 }
