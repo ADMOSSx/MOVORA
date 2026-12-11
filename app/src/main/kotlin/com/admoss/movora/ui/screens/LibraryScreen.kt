@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -47,12 +46,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -76,7 +71,7 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
     var actionsFor by remember { mutableStateOf<MediaItemEntity?>(null) }
     var addDialogOpen by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf(false) }
-    var importMessage by remember { mutableStateOf<String?>(null) }
+    var importFeedback by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     val movies by app.repository.movies().collectAsStateWithLifecycle(emptyList())
     val shows by app.repository.shows().collectAsStateWithLifecycle(emptyList())
@@ -93,13 +88,13 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                     LibraryMediaImporter(context.contentResolver, destination).addMovie(source)
                 }
                 val refreshError = runCatching { app.repository.rebuildFromFolder(destination) }.exceptionOrNull()
-                importMessage = if (refreshError == null) {
-                    "“$title” was added to your movie library."
+                importFeedback = if (refreshError == null) {
+                    "Library updated" to "“$title” was added to your movie library."
                 } else {
-                    "“$title” was copied into your library, but the list could not refresh. Use Rescan in Settings."
+                    "Media copied" to "“$title” was copied into your library, but the list could not refresh. Use Rescan in Settings."
                 }
             } catch (error: Exception) {
-                importMessage = error.message?.takeIf { it.isNotBlank() } ?: "MOVORA could not add this movie."
+                importFeedback = "Could not add movie" to (error.message?.takeIf { it.isNotBlank() } ?: "MOVORA could not add this movie.")
             } finally {
                 importing = false
             }
@@ -124,13 +119,13 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                     LibraryMediaImporter(context.contentResolver, destination).addShow(sourceTree)
                 }
                 val refreshError = runCatching { app.repository.rebuildFromFolder(destination) }.exceptionOrNull()
-                importMessage = if (refreshError == null) {
-                    "Added “${result.title}” with ${result.videoCount} video files and ${result.supportFileCount} subtitle or artwork files."
+                importFeedback = if (refreshError == null) {
+                    "Library updated" to "Added “${result.title}” with ${result.videoCount} video files and ${result.supportFileCount} subtitle or artwork files."
                 } else {
-                    "“${result.title}” was copied, but the list could not refresh. Use Rescan in Settings."
+                    "Media copied" to "“${result.title}” was copied, but the list could not refresh. Use Rescan in Settings."
                 }
             } catch (error: Exception) {
-                importMessage = error.message?.takeIf { it.isNotBlank() } ?: "MOVORA could not add this show."
+                importFeedback = "Could not add show" to (error.message?.takeIf { it.isNotBlank() } ?: "MOVORA could not add this show.")
             } finally {
                 if (persistedPermission) {
                     runCatching { context.contentResolver.releasePersistableUriPermission(sourceTree, readPermission) }
@@ -396,12 +391,12 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
         )
     }
 
-    importMessage?.let { message ->
+    importFeedback?.let { (title, message) ->
         AlertDialog(
-            onDismissRequest = { importMessage = null },
-            title = { Text(if (message.startsWith("Could not") || message.startsWith("Choose") || message.startsWith("No supported")) "Could not add media" else "Library updated") },
+            onDismissRequest = { importFeedback = null },
+            title = { Text(title) },
             text = { Text(message) },
-            confirmButton = { TextButton(onClick = { importMessage = null }) { Text("Done") } },
+            confirmButton = { TextButton(onClick = { importFeedback = null }) { Text("Done") } },
         )
     }
 
