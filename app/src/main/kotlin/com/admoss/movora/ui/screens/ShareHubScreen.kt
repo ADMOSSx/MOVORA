@@ -8,8 +8,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,19 +36,19 @@ fun ShareHubScreen(app: MovoraApp, nav: NavController) {
                 }
             }
         }
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer)) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Receive", style = MaterialTheme.typography.titleLarge)
                 Text("Scan the code on your friend's screen. The whole series arrives organized, ready to watch.")
-                Button(enabled = !ui.active, onClick = { nav.navigate(Routes.RECEIVE) }) { Text("Receive") }
+                Button(enabled = !ui.active, onClick = { nav.navigate(Routes.RECEIVE) }, modifier = Modifier.fillMaxWidth()) { Text("Receive") }
             }
         }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Send", style = MaterialTheme.typography.titleLarge)
                 Text("Open a series or movie in your Library and tap Share, or hold a title for more options. You can send a whole series, one season, chosen episodes, movies or a collection.")
-                OutlinedButton(onClick = { nav.navigate(Routes.LIBRARY) }) { Text("Choose from Library") }
-                OutlinedButton(onClick = { nav.navigate(Routes.COLLECTIONS) }) { Text("Choose a collection") }
+                FilledTonalButton(onClick = { nav.navigate(Routes.LIBRARY) }, modifier = Modifier.fillMaxWidth()) { Text("Choose from Library") }
+                FilledTonalButton(onClick = { nav.navigate(Routes.COLLECTIONS) }, modifier = Modifier.fillMaxWidth()) { Text("Choose a collection") }
             }
         }
     }

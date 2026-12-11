@@ -1,6 +1,7 @@
 package com.admoss.movora.navigation
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -20,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -84,14 +86,14 @@ fun MovoraNavHost(app: MovoraApp) {
                                 }
                             },
                             icon = { Icon(item.icon, contentDescription = item.label) },
-                            label = { Text(item.label, style = MaterialTheme.typography.labelLarge) },
+                            label = { Text(item.label, style = MaterialTheme.typography.labelLarge.copy(fontSize = 11.sp, letterSpacing = 0.sp), maxLines = 1, softWrap = false) },
                         )
                     }
                 }
             }
         },
     ) { padding ->
-        NavHost(nav, startDestination = destination, modifier = Modifier.padding(padding)) {
+        NavHost(nav, startDestination = destination, modifier = Modifier.padding(padding).consumeWindowInsets(padding)) {
             composable(Routes.ONBOARDING) {
                 OnboardingScreen(app) { nav.navigate(Routes.HOME) { popUpTo(Routes.ONBOARDING) { inclusive = true } } }
             }

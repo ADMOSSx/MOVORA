@@ -7,6 +7,12 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.util.LruCache
 import androidx.compose.foundation.Image
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -149,11 +155,21 @@ fun <T> SectionRow(title: String, items: List<T>, itemWidth: Dp = 130.dp, conten
     }
 }
 
+/** A centered invitation to act, marked with an amber "projector glow" behind a play symbol. */
 @Composable
 fun EmptyState(title: String, message: String, modifier: Modifier = Modifier, actions: @Composable () -> Unit = {}) {
+    val accent = MaterialTheme.colorScheme.primary
     Column(modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(title, style = MaterialTheme.typography.headlineMedium)
-        Text(message, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
+        Box(
+            Modifier.size(144.dp).background(Brush.radialGradient(listOf(accent.copy(alpha = 0.28f), Color.Transparent))),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(Modifier.size(72.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = accent, modifier = Modifier.size(40.dp))
+            }
+        }
+        Text(title, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
+        Text(message, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp, bottom = 24.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { actions() }
     }
 }
