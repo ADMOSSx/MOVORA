@@ -170,3 +170,4 @@ CameraX 1.7.0, BouncyCastle 1.86, `minSdk 29`, `targetSdk 36`, `compileSdk 37.1`
 ## License
 
 No license file has been added yet. Until ADMOSS chooses one, all rights are reserved.
+"# MOVORA" 
