@@ -1,6 +1,5 @@
 package com.admoss.movora.navigation
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -102,7 +102,7 @@ fun MovoraNavHost(app: MovoraApp) {
 
     Scaffold(
         bottomBar = {
-            if (route in bottomBarRoutes) {
+            if (route != null && route in bottomBarRoutes) {
                 FigmaBottomNavBar(selectedRoute) { item ->
                     nav.navigate(item.route) {
                         popUpTo(nav.graph.findStartDestination().id) { saveState = true }
@@ -113,7 +113,7 @@ fun MovoraNavHost(app: MovoraApp) {
             }
         },
     ) { padding ->
-        NavHost(nav, startDestination = destination, modifier = Modifier.padding(padding)) {
+        NavHost(nav, startDestination = destination, modifier = Modifier.padding(padding).consumeWindowInsets(padding)) {
             composable(Routes.ONBOARDING) {
                 OnboardingScreen(app) { nav.navigate(Routes.HOME) { popUpTo(Routes.ONBOARDING) { inclusive = true } } }
             }
