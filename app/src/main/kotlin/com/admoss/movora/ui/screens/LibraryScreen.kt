@@ -577,7 +577,7 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                     Button(
                         onClick = {
                             val kind = if (posterTargetIsShow) "TV series poster" else "official movie poster"
-                            val searchUrl = "https://www.google.com/search?tbm=isch&q=" + Uri.encode("\\"${posterTargetTitle.substringBefore(" (originals kept:")}\\" $kind")
+                            val searchUrl = "https://www.google.com/search?tbm=isch&q=" + Uri.encode("\"${posterTargetTitle.substringBefore(" (originals kept:")}\" $kind")
                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(searchUrl)))
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -585,7 +585,7 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                     OutlinedButton(
                         onClick = {
                             val kind = if (posterTargetIsShow) "TV show poster" else "movie poster"
-                            val searchUrl = "https://www.bing.com/images/search?q=" + Uri.encode("\\"${posterTargetTitle.substringBefore(" (originals kept:")}\\" $kind")
+                            val searchUrl = "https://www.bing.com/images/search?q=" + Uri.encode("\"${posterTargetTitle.substringBefore(" (originals kept:")}\" $kind")
                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(searchUrl)))
                         },
                         modifier = Modifier.fillMaxWidth(),
