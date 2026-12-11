@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
@@ -101,24 +102,37 @@ fun HomeScreen(app: MovoraApp, nav: NavController) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            IconButton(
-                enabled = !scanning,
-                onClick = {
-                    scope.launch {
-                        scanning = true
-                        runCatching {
-                            app.settings.storageFolderUri.first()?.let {
-                                repo.rebuildFromFolder(android.net.Uri.parse(it))
-                            }
-                        }
-                        scanning = false
-                    }
-                },
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                if (scanning) {
-                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                } else {
-                    Icon(Icons.Filled.Refresh, contentDescription = "Rescan library")
+                Button(
+                    onClick = { nav.navigate(Routes.LIBRARY) },
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 9.dp),
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Add media", style = MaterialTheme.typography.labelLarge)
+                }
+                IconButton(
+                    enabled = !scanning,
+                    onClick = {
+                        scope.launch {
+                            scanning = true
+                            runCatching {
+                                app.settings.storageFolderUri.first()?.let {
+                                    repo.rebuildFromFolder(android.net.Uri.parse(it))
+                                }
+                            }
+                            scanning = false
+                        }
+                    },
+                ) {
+                    if (scanning) {
+                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(Icons.Filled.Refresh, contentDescription = "Rescan library")
+                    }
                 }
             }
         }
