@@ -32,14 +32,16 @@ internal class LibraryMediaImporter(
             mimeType(finalName),
             finalName,
         ) ?: throw IOException("MOVORA could not create a file in your library folder.")
+        var copyVerified = false
 
         try {
             copyAndVerify(source, target)
+            copyVerified = true
             if (!DocumentsContract.deleteDocument(resolver, source)) {
                 throw IOException("Movie added, but Android could not delete the original. Remove it manually only if you want to free the extra space.")
             }
         } catch (error: Exception) {
-            runCatching { DocumentsContract.deleteDocument(resolver, target) }
+            if (!copyVerified) runCatching { DocumentsContract.deleteDocument(resolver, target) }
             throw error
         }
         return finalName.substringBeforeLast('.', finalName)
@@ -72,6 +74,7 @@ internal class LibraryMediaImporter(
             showFolderName,
         ) ?: throw IOException("MOVORA could not create a show folder.")
 
+        var allFilesVerified = false
         try {
             val directories = mutableMapOf("" to showFolder)
             var supportCount = 0
@@ -108,6 +111,7 @@ internal class LibraryMediaImporter(
                 if (extension(file.name) !in VIDEO_EXTENSIONS) supportCount++
             }
             // Keep every original until all selected files have copied and passed SHA-256 verification.
+            allFilesVerified = true
             sourceFiles.forEach { file ->
                 val original = DocumentsContract.buildDocumentUriUsingTree(sourceTree, file.documentId)
                 if (!DocumentsContract.deleteDocument(resolver, original)) {
@@ -120,7 +124,7 @@ internal class LibraryMediaImporter(
             }
             return ShowImportResult(showFolderName, videos, supportCount)
         } catch (error: Exception) {
-            runCatching { DocumentsContract.deleteDocument(resolver, showFolder) }
+            if (!allFilesVerified) runCatching { DocumentsContract.deleteDocument(resolver, showFolder) }
             throw error
         }
     }
