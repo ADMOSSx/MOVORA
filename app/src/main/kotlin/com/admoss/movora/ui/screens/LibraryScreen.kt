@@ -588,7 +588,7 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                     Button(
                         onClick = {
                             val kind = if (posterTargetIsShow) "TV series poster" else "official movie poster"
-                            val searchUrl = "https://www.google.com/search?tbm=isch&q=" + Uri.encode("\"${posterTargetTitle.substringBefore(" (originals kept:")}\" $kind")
+                            val searchUrl = "https://www.google.com/search?tbm=isch&q=" + Uri.encode("\"${cleanPosterSearchTitle(posterTargetTitle)}\" $kind")
                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(searchUrl)))
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -596,7 +596,7 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                     OutlinedButton(
                         onClick = {
                             val kind = if (posterTargetIsShow) "TV show poster" else "movie poster"
-                            val searchUrl = "https://www.bing.com/images/search?q=" + Uri.encode("\"${posterTargetTitle.substringBefore(" (originals kept:")}\" $kind")
+                            val searchUrl = "https://www.bing.com/images/search?q=" + Uri.encode("\"${cleanPosterSearchTitle(posterTargetTitle)}\" $kind")
                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(searchUrl)))
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -621,4 +621,18 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
     actionsFor?.let { item ->
         ItemActionsDialog(app, nav, item, onChangePoster = { posterTargetTitle = item.title; posterTargetIsShow = false; embeddedPosterAvailable = false; actionsFor = null; askPoster = true }, onDismiss = { actionsFor = null })
     }
+}
+
+/** Removes common release-file tags so image searches use the actual movie/show title. */
+private fun cleanPosterSearchTitle(rawTitle: String): String {
+    val normalized = rawTitle.substringBefore(" (originals kept:")
+        .replace(Regex("[._]+"), " ")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+    if (normalized.isEmpty()) return normalized
+
+    val releaseTag = Regex(
+        "(?i)\\b(?:2160p|1080p|720p|480p|4k|8k|blu[ -]?ray|brrip|bdrip|webrip|web[ -]?dl|hdtv|dvdrip|x264|x265|h264|h265|hevc|av1|aac|dts|hdr10|hdr|proper|repack|remux|extended|unrated|yify|yts)\\b",
+    ).find(normalized)
+    return normalized.substring(0, releaseTag?.range?.first ?: normalized.length).trim().ifEmpty { normalized }
 }
