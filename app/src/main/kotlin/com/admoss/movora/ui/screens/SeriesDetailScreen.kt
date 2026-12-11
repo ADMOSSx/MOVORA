@@ -87,33 +87,84 @@ fun SeriesDetailScreen(app: MovoraApp, nav: NavController, seriesId: Long) {
         .maxByOrNull { it.second.lastWatchedAt }?.first ?: allEpisodes.firstOrNull()
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().padding(end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
-            Text(show.series.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f), maxLines = 1)
+            Column(Modifier.weight(1f)) {
+                Text("YOUR SERIES", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, letterSpacing = 1.5.sp)
+                Text(show.series.title, style = MaterialTheme.typography.titleLarge, maxLines = 1)
+            }
+            FilledTonalIconButton(onClick = { nav.navigate(Routes.shareSeries(seriesId)) }) {
+                Icon(Icons.Filled.Share, contentDescription = "Share series")
+            }
         }
-        Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            PosterImage(show.series.title, show.series.posterUri, allEpisodes.firstOrNull()?.documentUri, Modifier.width(120.dp).height(180.dp).clip(RoundedCornerShape(20.dp)))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("${show.seasons.size} season${if (show.seasons.size == 1) "" else "s"} · ${allEpisodes.size} episodes", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                show.series.overview?.let { Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 4) }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(modifier = Modifier.weight(1f), enabled = resumeTarget != null, onClick = { resumeTarget?.let { nav.play(it) } }) {
-                        Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                        Text(if (progress.isEmpty()) "Play" else "Continue")
-                    }
-                    FilledTonalIconButton(onClick = { nav.navigate(Routes.shareSeries(seriesId)) }) {
-                        Icon(Icons.Filled.Share, contentDescription = "Share")
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp)
+                .clip(RoundedCornerShape(26.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                PosterImage(
+                    show.series.title, show.series.posterUri, allEpisodes.firstOrNull()?.documentUri,
+                    Modifier.width(124.dp).height(184.dp).clip(RoundedCornerShape(18.dp)),
+                )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text("TV SERIES", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, letterSpacing = 1.2.sp)
+                    Text(show.series.title, style = MaterialTheme.typography.headlineMedium, maxLines = 3)
+                    Text(
+                        "${show.seasons.size} seasons  ·  ${allEpisodes.size} episodes",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (resumeTarget != null) {
+                        Text(
+                            if (progress[resumeTarget.id] == null) "Ready to watch" else "Pick up where you left off",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
                     }
                 }
             }
+            show.series.overview?.takeIf { it.isNotBlank() }?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 4)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Button(
+                    modifier = Modifier.weight(1f), enabled = resumeTarget != null,
+                    onClick = { resumeTarget?.let { nav.play(it) } },
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 13.dp),
+                ) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                    Spacer(Modifier.width(7.dp))
+                    Text(if (progress.isEmpty()) "Play series" else "Continue watching")
+                }
+            }
         }
+        Text(
+            "SEASONS",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            letterSpacing = 1.3.sp,
+            modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 8.dp),
+        )
         LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             items(show.seasons.size) { i ->
                 val n = show.seasons[i].number
                 FilterChip(selected = i == seasonIndex, onClick = { seasonIndex = i }, label = { Text(if (n == 0) "Specials" else "Season $n") })
             }
         }
-        LazyColumn(contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("EPISODES", style = MaterialTheme.typography.labelLarge, letterSpacing = 1.3.sp)
+            Spacer(Modifier.weight(1f))
+            Text("${season?.episodes?.size ?: 0} episodes", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        LazyColumn(contentPadding = PaddingValues(top = 2.dp, bottom = 24.dp)) {
             items(season?.episodes ?: emptyList(), key = { it.id }) { e ->
                 val p = progress[e.id]
                 Column(
