@@ -379,7 +379,7 @@ fun LibraryScreen(app: MovoraApp, nav: NavController) {
                         Text("Add a show folder")
                     }
                     Text(
-                        "For a show, choose one folder containing its episodes. MOVORA keeps season folders, subtitles and poster images.",
+                        "For a show, choose one folder containing its episodes. Name episodes like S01E01, or use Season 1 folders with numbered episode files. MOVORA keeps season folders, subtitles and poster images.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
