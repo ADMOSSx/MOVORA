@@ -133,6 +133,7 @@ fun SettingsScreen(app: MovoraApp, nav: NavController) {
             Text("MOVORA 0.1.0 (debug build)", style = MaterialTheme.typography.titleMedium)
             Text("YOUR MEDIA. YOUR WORLD.", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             Text("Developer: ADMOSS", style = MaterialTheme.typography.bodyMedium)
+            Text("This product uses the TMDB API but is not endorsed or certified by TMDB.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             OutlinedButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/ADMOSSx"))) }) { Text("github.com/ADMOSSx") }
         }
     }
