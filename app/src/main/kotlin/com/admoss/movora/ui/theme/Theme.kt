@@ -15,29 +15,29 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.admoss.movora.data.ThemeMode
 
-/** The MOVORA look: near-black cinema surfaces with a warm amber accent. Dark is the default; light is optional. */
+/** MOVORA's shared Figma look: charcoal cinema surfaces and a vivid vermilion accent. Dark is the default; light is optional. */
 object MovoraColors {
-    val Ink = Color(0xFF0D0D12)
-    val Surface = Color(0xFF15151C)
-    val SurfaceHigh = Color(0xFF1E1E28)
-    val Amber = Color(0xFFFFB547)
-    val OnAmber = Color(0xFF1A1200)
-    val Muted = Color(0xFF9A9AB0)
+    val Ink = Color(0xFF131313)
+    val Surface = Color(0xFF191919)
+    val SurfaceHigh = Color(0xFF222222)
+    val Amber = Color(0xFFFF3D00)
+    val OnAmber = Color.White
+    val Muted = Color(0xFFCBC8C8)
     val Danger = Color(0xFFFF6B6B)
     val Success = Color(0xFF5BD68A)
 }
 
 private val DarkScheme = darkColorScheme(
     primary = MovoraColors.Amber, onPrimary = MovoraColors.OnAmber,
-    primaryContainer = Color(0xFF3A2A10), onPrimaryContainer = Color(0xFFFFDDA6),
-    secondary = Color(0xFFB9B9CC), onSecondary = MovoraColors.Ink,
-    secondaryContainer = Color(0xFF47330F), onSecondaryContainer = Color(0xFFFFD58F),
-    background = Color(0xFF09090E), onBackground = Color(0xFFF5F5FA),
-    surface = Color(0xFF09090E), onSurface = Color(0xFFF5F5FA),
-    surfaceVariant = Color(0xFF1C1C27), onSurfaceVariant = Color(0xFFA6A6BD),
-    surfaceContainerLow = Color(0xFF111119), surfaceContainer = Color(0xFF12121A),
-    surfaceContainerHigh = Color(0xFF181822), surfaceContainerHighest = Color(0xFF1C1C27),
-    error = MovoraColors.Danger, outline = Color(0xFF4A4A5E), outlineVariant = Color(0xFF262633),
+    primaryContainer = Color(0xFF4A1D12), onPrimaryContainer = Color(0xFFFFDAD0),
+    secondary = Color(0xFFCBC8C8), onSecondary = MovoraColors.Ink,
+    secondaryContainer = Color(0xFF3A2924), onSecondaryContainer = Color(0xFFFFDAD0),
+    background = Color(0xFF131313), onBackground = Color(0xFFF8F8F8),
+    surface = Color(0xFF131313), onSurface = Color(0xFFF8F8F8),
+    surfaceVariant = Color(0xFF202020), onSurfaceVariant = Color(0xFFCBC8C8),
+    surfaceContainerLow = Color(0xFF171717), surfaceContainer = Color(0xFF1D1D1D),
+    surfaceContainerHigh = Color(0xFF242424), surfaceContainerHighest = Color(0xFF2A2A2A),
+    error = MovoraColors.Danger, outline = Color(0xFF5A5A5A), outlineVariant = Color(0xFF383838),
 )
 
 private val LightScheme = lightColorScheme(
